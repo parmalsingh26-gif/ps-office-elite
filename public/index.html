@@ -801,31 +801,29 @@
 
         // ... पुराने सारे फंक्शन्स (downloadWord, आदि) के खत्म होने के बाद ...
 
-function printLetter() {
-    const content = document.getElementById('a4-paper').innerHTML;
-    if (!content || content.trim() === "") {
+        function printLetter() {
+    // 1. लेटर का कंटेंट उठाओ
+    const letterContent = document.getElementById('a4-paper').innerHTML;
+    
+    // 2. अगर लेटर खाली है तो चेतावनी दो
+    if (!letterContent || letterContent.trim() === "") {
         alert("Pehle letter generate kijiye!");
         return;
     }
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-        <html>
-            <head>
-                <title>Print Official Letter</title>
-                <style>
-                    body { font-family: 'Times New Roman', serif; padding: 30px; line-height: 1.6; background: white; }
-                    #paper { width: 100%; border: none; }
-                </style>
-            </head>
-            <body>
-                <div id="paper">${content}</div>
-                <script>
-                    window.onload = function() { window.print(); window.close(); };
-                <\/script>
-            </body>
-        </html>
-    `);
-    printWindow.document.close();
+
+    // 3. पूरी स्क्रीन पर सिर्फ लेटर दिखाओ (बाकी सब छुपा दो)
+    const originalContent = document.body.innerHTML;
+    document.body.innerHTML = `
+        <div style="padding: 40px; font-family: 'Times New Roman', serif; line-height: 1.6;">
+            ${letterContent}
+        </div>
+    `;
+
+    // 4. प्रिंट करो
+    window.print();
+
+    // 5. पेज को रिफ्रेश करो ताकि वेबसाइट वापस आ जाए
+    window.location.reload(); 
 }
 
 </script>
