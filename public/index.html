@@ -799,6 +799,35 @@
             const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'Letter.doc'; l.click();
         }
 
+        function printLetter() {
+    const content = document.getElementById('a4-paper').innerHTML;
+    if (!content || content.trim() === "") {
+        alert("Pehle letter generate kijiye!");
+        return;
+    }
+    
+    // नया प्रिंट विंडो खोलना ताकि मेन पेज खराब न हो
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+            <head>
+                <title>Print Official Letter</title>
+                <style>
+                    body { font-family: 'Times New Roman', serif; padding: 30px; line-height: 1.6; background: white; }
+                    #paper { width: 100%; border: none; }
+                </style>
+            </head>
+            <body>
+                <div id="paper">${content}</div>
+                <script>
+                    window.onload = function() { window.print(); window.close(); };
+                </script>
+            </body>
+        </html>
+    `);
+    printWindow.document.close();
+}
+
     </script>
 </body>
 </html>
