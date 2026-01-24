@@ -228,41 +228,11 @@
         }
 
         /* 🔥 PRINT FIX (100% WORKING) 🔥 */
-        @media print {
-            body { 
-                background: white; 
-                visibility: hidden; /* Hide everything by default */
-            }
-
-            /* Hide all UI elements */
-            #login-screen, .sidebar, .voice-container, .preview-area { 
-                display: none !important; 
-            }
-            
-            /* Show ONLY the Paper */
-            #a4-paper { 
-                visibility: visible !important;
-                position: fixed !important; /* Forces top-left align */
-                left: 0 !important;
-                top: 0 !important;
-                width: 100% !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 15mm 20mm !important; 
-                box-shadow: none !important;
-                z-index: 99999 !important;
-                background: white !important;
-                
-                /* Force Colors & Backgrounds to Print */
-                -webkit-print-color-adjust: exact !important; 
-                print-color-adjust: exact !important; 
-            }
-
-            /* Ensure Paper Contents are Visible */
-            #a4-paper * {
-                visibility: visible !important;
-            }
-        }
+      /* Dropdown Color Fix */
+select.login-input option {
+    background: #1e293b;
+    color: white;
+}  
     </style>
 </head>
 <body>
@@ -315,7 +285,56 @@
             </div>
 
             <div id="tab-new" class="form-section active">
-                
+             
+                <div style="background: #e2e8f0; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1;">
+    <span class="label-head" style="margin-top:0;">🤖 AI BRAIN SETTINGS</span>
+    
+    <div style="margin-top:5px;">
+        <label style="font-size:10px; font-weight:bold;">Organization Type:</label>
+        <select id="orgType" class="login-input" style="color:black; background:white; margin-bottom:5px;">
+            <option value="Railway">🚂 Indian Railways</option>
+            <option value="Bank">🏦 Banking/Finance</option>
+            <option value="SSC">🏛️ SSC / Govt Office</option>
+            <option value="Corporate">💼 Corporate</option>
+            <option value="Other">📝 General</option>
+        </select>
+    </div>
+
+    <div style="display:flex; gap:5px;">
+        <div style="flex:1;">
+            <label style="font-size:10px; font-weight:bold;">Language:</label>
+            <select id="letterLang" class="login-input" style="color:black; background:white; padding:8px;">
+                <option value="English">🇬🇧 English</option>
+                <option value="Hindi">🇮🇳 Hindi</option>
+                <option value="Hinglish">🗣️ Hinglish</option>
+                <option value="Sanskrit">🕉️ Sanskrit</option>
+                <option value="Gujarati">Gujarati</option>
+                <option value="Marathi">Marathi</option>
+            </select>
+        </div>
+        <div style="flex:1;">
+            <label style="font-size:10px; font-weight:bold;">Tone:</label>
+            <select id="letterTone" class="login-input" style="color:black; background:white; padding:8px;">
+                <option value="Professional">👔 Official</option>
+                <option value="Polite">🙏 Polite</option>
+                <option value="Strict">⚖️ Strict</option>
+                <option value="Urgent">🚨 Urgent</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="margin-top:5px;">
+        <label style="font-size:10px; font-weight:bold;">Quick Template:</label>
+        <select id="smartTemplate" class="login-input" style="color:black; background:white;" onchange="applyTemplate()">
+            <option value="">-- Select & Auto-Fill --</option>
+            <option value="sick">🤒 Sick Leave (2 Days)</option>
+            <option value="transfer">🚚 Transfer Request</option>
+            <option value="complaint">😡 Official Complaint</option>
+            <option value="cl">🚂 CL Application (Rly)</option>
+        </select>
+    </div>
+</div>
+
                 <span class="label-head">1. Branding Setup</span>
                 <label style="font-size:11px;">Header Logo:</label>
                 <input type="file" id="logoInput" accept="image/*" onchange="loadLogo()">
@@ -603,59 +622,88 @@
         // ==========================================
         // 5. CORE GENERATION (AI + DB)
         // ==========================================
-        async function generateLetter() {
-            const sender = document.getElementById('senderName').value;
-            if(!sender) return alert("Sender Name Required!");
+        // --- NEW TEMPLATE FUNCTION ---
+function applyTemplate() {
+    const val = document.getElementById('smartTemplate').value;
+    const box = document.getElementById('roughPoints');
+    if(val === 'sick') box.value = "Suffering from high fever since last night. Doctor advised 2 days rest. Requesting leave.";
+    if(val === 'transfer') box.value = "Requesting transfer from current station to Jaipur division due to family health issues.";
+    if(val === 'cl') box.value = "Need 1 day Casual Leave (CL) for urgent personal work.";
+    if(val === 'complaint') box.value = "Complaint regarding poor quality of food served in the canteen/pantry car.";
+}
 
-            const loader = document.getElementById('loader');
-            loader.style.display = 'block';
+// --- NEW GENERATE FUNCTION (AI BRAIN) ---
+async function generateLetter() {
+    const sender = document.getElementById('senderName').value;
+    if (!sender) return alert("Sender Name Required!");
+    
+    const loader = document.getElementById('loader');
+    loader.style.display = 'block';
 
-            const payload = {
-                userId: CURRENT_USER_ID,
-                senderName: sender,
-                designation: document.getElementById('designation').value,
-                receiverName: document.getElementById('receiverName').value,
-                receiverAddress: document.getElementById('receiverAddress').value,
-                subject: document.getElementById('subject').value,
-                reference: document.getElementById('reference').value,
-                roughPoints: document.getElementById('roughPoints').value,
-                folder: document.getElementById('folder').value,
-                shopCode: document.getElementById('shopCode').value,
-                userDate: document.getElementById('letterDate').value,
-                enclosures: document.getElementById('enclosures').value,
-                copyTo: document.getElementById('copyTo').value
-            };
+    // 1. नए इनपुट्स से डेटा उठाना
+    const org = document.getElementById('orgType').value;
+    const lang = document.getElementById('letterLang').value;
+    const tone = document.getElementById('letterTone').value;
+    const points = document.getElementById('roughPoints').value;
 
-            try {
-                const res = await fetch('/api/generate', {
-                    method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                
-                loader.style.display = 'none';
-                
-                // Update Preview
-                document.getElementById('out-no').innerText = "No: " + data.letterNo;
-                document.getElementById('out-date').innerText = "Date: " + data.letterDate;
-                document.getElementById('letter-body').innerHTML = data.result.replace(/\n/g, '<br>');
-                
-                document.getElementById('paper-name').innerText = sender;
-                document.getElementById('paper-desig').innerText = payload.designation;
-                document.getElementById('sig-block').style.display = 'block';
+    // 2. AI के लिए "गुप्त निर्देश" तैयार करना (Prompt Engineering)
+    const aiInstructions = `[SYSTEM INSTRUCTION: You are a ${org} Officer Assistant. Write this letter in ${lang} language. Tone must be ${tone}. Use standard ${org} formats.] USER REQUEST: ${points}`;
 
-                // Extras
-                const extra = document.getElementById('extras-block');
-                const hasExtra = payload.enclosures || payload.copyTo;
-                extra.style.display = hasExtra ? 'block' : 'none';
-                
-                document.getElementById('out-encl').innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : '';
-                document.getElementById('out-copy').innerHTML = payload.copyTo ? `<b>Copy To:</b> ${payload.copyTo}` : '';
+    const payload = {
+        userId: CURRENT_USER_ID,
+        senderName: sender,
+        designation: document.getElementById('designation').value,
+        receiverName: document.getElementById('receiverName').value,
+        receiverAddress: document.getElementById('receiverAddress').value,
+        subject: document.getElementById('subject').value,
+        reference: document.getElementById('reference').value,
+        roughPoints: aiInstructions, 
+        folder: document.getElementById('folder').value,
+        shopCode: document.getElementById('shopCode').value,
+        userDate: document.getElementById('letterDate').value,
+        enclosures: document.getElementById('enclosures').value,
+        copyTo: document.getElementById('copyTo').value
+    };
 
-            } catch (e) {
-                alert("Server Error"); loader.style.display = 'none';
-            }
-        }
+    try {
+        const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        loader.style.display = 'none';
+
+        // Update Preview
+        document.getElementById('out-no').innerText = "No: " + (data.letterNo || "DRAFT");
+        document.getElementById('out-date').innerText = "Date: " + (data.letterDate || new Date().toLocaleDateString());
+        
+        // Custom Header Update
+        const deptHeader = document.getElementById('paper-dept');
+        if(org === 'Railway') deptHeader.innerText = "INDIAN RAILWAYS";
+        else if(org === 'Bank') deptHeader.innerText = "BANKING DIVISION";
+        else if(org === 'Corporate') deptHeader.innerText = "CORPORATE OFFICE";
+        else deptHeader.innerText = "GOVERNMENT OF INDIA";
+
+        document.getElementById('letter-body').innerHTML = data.result.replace(/\n/g, '<br>');
+        document.getElementById('paper-name').innerText = sender;
+        document.getElementById('paper-desig').innerText = payload.designation;
+        document.getElementById('sig-block').style.display = 'block';
+
+        // Extras
+        const extra = document.getElementById('extras-block');
+        const hasExtra = payload.enclosures || payload.copyTo;
+        extra.style.display = hasExtra ? 'block' : 'none';
+        
+        document.getElementById('out-encl').innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : '';
+        document.getElementById('out-copy').innerHTML = payload.copyTo ? `<b>Copy To:</b> ${payload.copyTo}` : '';
+
+    } catch (e) {
+        alert("Server Error: " + e.message);
+        loader.style.display = 'none';
+    }
+}
 
         // ==========================================
         // 6. HISTORY SYSTEM
@@ -800,8 +848,8 @@
         }
 
         // ... पुराने सारे फंक्शन्स (downloadWord, आदि) के खत्म होने के बाद ...
-
-        function printLetter() {
+   
+  function printLetter() {
     // 1. लेटर का कंटेंट उठाओ
     const letterContent = document.getElementById('a4-paper').innerHTML;
     
@@ -811,21 +859,21 @@
         return;
     }
 
-    // 3. पूरी स्क्रीन पर सिर्फ लेटर दिखाओ (बाकी सब छुपा दो)
-    const originalContent = document.body.innerHTML;
+    // 3. पूरी स्क्रीन को साफ करके सिर्फ लेटर लगा दो
+    // (इससे Blank Page की समस्या खत्म हो जाएगी)
     document.body.innerHTML = `
         <div style="padding: 40px; font-family: 'Times New Roman', serif; line-height: 1.6;">
             ${letterContent}
         </div>
     `;
 
-    // 4. प्रिंट करो
+    // 4. प्रिंट का आदेश दो
     window.print();
 
-    // 5. पेज को रिफ्रेश करो ताकि वेबसाइट वापस आ जाए
+    // 5. प्रिंट होते ही पेज को रीलोड कर दो (ताकि वेबसाइट वापस आ जाए)
     window.location.reload(); 
 }
 
 </script>
 </body>
-</html>
+</html> 
