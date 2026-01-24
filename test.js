@@ -1,33 +1,42 @@
-const https = require('https');
+// 1. .env फाइल से चाबी लोड करें
+require('dotenv').config();
 
-// 👇 APNI NAYI KEY YAHAN PASTE KAREIN (Quotes ke andar)
-const API_KEY = "AIzaSyDWsKyuNme_en8ouFwynwc4jpeW-bCetYE"; 
+// 2. Google AI लाइब्रेरी मंगाएं
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${API_KEY}`;
+// 3. चाबी उठाएं (सीधे .env से)
+const apiKey = process.env.GEMINI_API_KEY;
 
-console.log("🔍 Checking Models...");
+// सुरक्षा चेक: अगर चाबी नहीं मिली तो बता दो
+if (!apiKey) {
+    console.error("❌ ERROR: API Key नहीं मिली! कृपया .env फाइल चेक करें।");
+    process.exit(1);
+}
 
-https.get(url, (res) => {
-    let data = '';
-    res.on('data', (chunk) => data += chunk);
-    res.on('end', () => {
-        try {
-            const json = JSON.parse(data);
-            if(json.error) {
-                console.log("\n❌ Error:", json.error.message);
-            } else {
-                console.log("\n✅ YE RAHE AAPKE AVAILABLE MODELS:");
-                console.log("----------------------------------");
-                json.models.forEach(m => {
-                    // Sirf text generate karne wale models
-                    if(m.supportedGenerationMethods.includes("generateContent")) {
-                        console.log(`👉 ${m.name.replace("models/", "")}`);
-                    }
-                });
-                console.log("----------------------------------");
-            }
-        } catch (e) { console.log("Parsing Error:", e.message); }
-    });
-}).on("error", (err) => {
-    console.log("Connection Error: " + err.message);
-});
+// 4. AI सेट करें
+const genAI = new GoogleGenerativeAI(apiKey);
+const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+
+async function testConnection() {
+    try {
+        console.log("⏳ Testing connection with New API Key...");
+        
+        // एक छोटा सा सवाल पूछकर टेस्ट करें
+        const prompt = "Just say 'Connection Successful' if you can read this.";
+        
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        const text = response.text();
+        
+        console.log("------------------------------------------------");
+        console.log("✅ SUCCESS! आपकी नई Key एकदम सही काम कर रही है।");
+        console.log("🤖 AI Jawab:", text.trim());
+        console.log("------------------------------------------------");
+
+    } catch (error) {
+        console.error("❌ FAILED: Key काम नहीं कर रही है।");
+        console.error("Error Details:", error.message);
+    }
+}
+
+testConnection();

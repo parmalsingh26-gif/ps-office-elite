@@ -1,3 +1,18 @@
-node_modules
+# 1. Dependencies (bahut bhari folder)
+node_modules/
+
+# 2. Security (Tijori - API Keys)
 .env
+
+# 3. Database (Office ka Data/Letters)
 *.db
+*.sqlite
+psg_office.db
+
+# 4. Mac System Files (Kachra)
+.DS_Store
+
+# 5. Testing & Extra Scripts (GitHub par nahi bhejna)
+test.js
+check-model.js
+check-1.5.js

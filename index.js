@@ -177,7 +177,7 @@ app.post('/api/generate', async (req, res) => {
                 6. Do NOT include placeholders like [Date] or [Signature], system adds them.
             `;
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.API_KEY}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
             const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
             const aiText = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
             const cleanText = aiText ? aiText.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') : "AI Error. Please retry.";
@@ -258,7 +258,7 @@ app.post('/api/voice-fill', async (req, res) => {
             RULE: Return ONLY valid JSON. No Markdown.
         `;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.API_KEY}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
         const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
         
         let rawText = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
