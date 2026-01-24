@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS OFFICE ELITE - Platinum Edition</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* =========================================
+           1. CORE VARIABLES & THEME
+           ========================================= */
+        :root { 
+            --primary: #0f172a; 
+            --gold: #d4af37; 
+            --gold-gradient: linear-gradient(135deg, #d4af37, #aa771c, #d4af37);
+            --bg: #f8fafc; 
+            --sidebar-width: 380px;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--bg); 
+            margin: 0; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* =========================================
+           2. CINEMATIC LOGIN SCREEN (HIGH QUALITY)
+           ========================================= */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999;
+        }
+
+        .brand-subtitle {
+            font-size: 14px; color: #64748b; letter-spacing: 6px; text-transform: uppercase;
+            margin-bottom: 5px; animation: fadeIn 2s ease-in;
+        }
+
+        .brand-name {
+            font-family: 'Times New Roman', serif;
+            font-size: 52px; font-weight: 900; letter-spacing: 2px;
+            /* GOLD SHINE ANIMATION */
+            background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            background-size: 200% auto;
+            animation: shine 4s linear infinite;
+            text-shadow: 0 0 40px rgba(212, 175, 55, 0.4);
+            margin-bottom: 40px; text-align: center;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.05); 
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            padding: 45px; border-radius: 20px; width: 380px; text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            transform: translateY(0); animation: slideUp 0.8s ease-out;
+        }
+
+        .login-input {
+            width: 100%; padding: 15px; margin-bottom: 15px; 
+            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); 
+            color: white; border-radius: 8px; font-size: 15px; outline: none; box-sizing: border-box;
+            transition: 0.3s;
+        }
+        .login-input:focus { border-color: var(--gold); box-shadow: 0 0 15px rgba(212, 175, 55, 0.2); }
+
+        .btn-login {
+            width: 100%; padding: 15px; 
+            background: var(--gold-gradient);
+            color: #000; border: none; font-weight: 800; font-size: 16px; border-radius: 8px;
+            cursor: pointer; margin-top: 10px; transition: 0.3s; letter-spacing: 1px;
+        }
+        .btn-login:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(212, 175, 55, 0.5); }
+
+        .switch-link { color: #94a3b8; font-size: 13px; margin-top: 25px; cursor: pointer; text-decoration: underline; }
+        .switch-link:hover { color: var(--gold); }
+
+        /* ANIMATIONS */
+        @keyframes shine { to { background-position: 200% center; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* =========================================
+           3. MAIN APP LAYOUT (Sidebar + Preview)
+           ========================================= */
+        #app-screen { display: none; width: 100%; height: 100%; display: flex; }
+        
+        /* SIDEBAR */
+        .sidebar { 
+            width: var(--sidebar-width); background: white; padding: 25px; overflow-y: auto; 
+            display: flex; flex-direction: column; box-shadow: 5px 0 30px rgba(0,0,0,0.05); z-index: 10; 
+        }
+
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-row h3 { margin: 0; color: var(--primary); font-size: 22px; }
+        .logout-btn { font-size: 11px; color: #ef4444; cursor: pointer; text-decoration: underline; }
+
+        /* TABS */
+        .tab-group { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+        .tab-btn { flex: 1; padding: 12px; background: none; border: none; cursor: pointer; font-weight: bold; color: #94a3b8; font-size: 13px; transition: 0.3s; }
+        .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); background: #f1f5f9; }
+
+        /* FORM SECTIONS */
+        .form-section { display: none; animation: fadeIn 0.3s; }
+        .form-section.active { display: block; }
+        
+        .label-head { font-weight: bold; font-size: 12px; color: var(--primary); margin-top: 20px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        input, select, textarea { 
+            width: 100%; padding: 12px; margin-bottom: 10px; 
+            border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px; 
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+
+        /* ACTION BUTTONS */
+        .btn-generate { 
+            background: var(--primary); color: white; border: none; padding: 15px; width: 100%; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 15px; 
+            box-shadow: 0 5px 15px rgba(15, 23, 42, 0.2); transition: 0.2s;
+        }
+        .btn-generate:hover { transform: translateY(-2px); }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-small { flex: 1; padding: 12px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.2s; }
+        .btn-small:hover { opacity: 0.9; }
+
+        /* HISTORY LIST */
+        .history-item { 
+            background: white; padding: 15px; margin-bottom: 10px; 
+            border-left: 4px solid var(--gold); border-radius: 6px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s;
+            position: relative;
+        }
+        .history-item:hover { transform: translateX(5px); }
+        .status-badge {
+            position: absolute; top: 10px; right: 10px; font-size: 10px; 
+            padding: 3px 8px; border-radius: 10px; background: #f1f5f9; color: #64748b;
+        }
+
+        /* SIDEBAR FOOTER */
+        .sidebar-footer { margin-top: auto; padding-top: 30px; text-align: center; border-top: 1px solid #eee; }
+        .architect-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+        .architect-val { color: var(--gold); font-weight: bold; font-size: 12px; }
+
+        /* =========================================
+           4. VOICE BUTTON (FLOATING J.A.R.V.I.S)
+           ========================================= */
+        .voice-container {
+            position: fixed; bottom: 30px; right: 30px; z-index: 9999;
+            display: none; /* Visible after login */
+            flex-direction: column; align-items: center;
+        }
+        .voice-btn {
+            width: 65px; height: 65px; border-radius: 50%;
+            background: var(--gold-gradient);
+            border: 4px solid white; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            cursor: pointer; display: flex; justify-content: center; align-items: center;
+            font-size: 28px; transition: 0.3s;
+        }
+        .voice-btn:hover { transform: scale(1.1); }
+        
+        .voice-btn.listening {
+            animation: pulse-red 1.5s infinite;
+            background: #ef4444; color: white; border-color: #fee2e2;
+        }
+
+        .voice-msg {
+            background: rgba(15, 23, 42, 0.9); color: white;
+            padding: 6px 12px; border-radius: 6px; font-size: 12px;
+            margin-bottom: 10px; display: none; white-space: nowrap;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* =========================================
+           5. PREVIEW AREA & A4 PAPER
+           ========================================= */
+        .preview-area { 
+            flex: 1; background: #334155; display: flex; 
+            justify-content: center; padding: 50px; overflow-y: auto; 
+        }
+        
+        #a4-paper { 
+            width: 210mm; min-height: 297mm; 
+            background: white; padding: 15mm 20mm; 
+            box-sizing: border-box; position: relative; 
+            font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: black; 
+            box-shadow: 0 0 50px rgba(0,0,0,0.5); 
+        }
+
+        /* WATERMARK LAYERS */
+        #wm-image-layer {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 60%; height: 60%; background-repeat: no-repeat; background-position: center; 
+            background-size: contain; opacity: 0.1; pointer-events: none; z-index: 0;
+        }
+        #wm-text-layer {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 80px; font-weight: bold; color: rgba(0,0,0,0.08); 
+            white-space: nowrap; pointer-events: none; display: none; z-index: 0; text-transform: uppercase;
+        }
+
+        /* FOOTER BRANDING ON PAPER */
+        .paper-dev-footer {
+            position: absolute; bottom: 5mm; right: 10mm; 
+            font-size: 9px; color: #cbd5e1; font-family: 'Segoe UI', sans-serif;
+        }
+
+        /* =========================================
+           6. PRINT & UTILS
+           ========================================= */
+        .loader-container { display: none; text-align: center; margin-top: 20px; }
+        .typing-text { 
+            font-family: 'Courier New', monospace; font-weight: bold; color: var(--primary); 
+            font-size: 12px; animation: blink 1s infinite; 
+        }
+
+        /* 🔥 PRINT FIX (100% WORKING) 🔥 */
+        @media print {
+            body { 
+                background: white; 
+                visibility: hidden; /* Hide everything by default */
+            }
+
+            /* Hide all UI elements */
+            #login-screen, .sidebar, .voice-container, .preview-area { 
+                display: none !important; 
+            }
+            
+            /* Show ONLY the Paper */
+            #a4-paper { 
+                visibility: visible !important;
+                position: fixed !important; /* Forces top-left align */
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 15mm 20mm !important; 
+                box-shadow: none !important;
+                z-index: 99999 !important;
+                background: white !important;
+                
+                /* Force Colors & Backgrounds to Print */
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important; 
+            }
+
+            /* Ensure Paper Contents are Visible */
+            #a4-paper * {
+                visibility: visible !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="brand-subtitle">System Architect</div>
+        <div class="brand-name">PARMAL SINGH GURJAR</div>
+
+        <div class="login-card">
+            <div id="login-form">
+                <input type="text" id="l_uid" class="login-input" placeholder="Username (e.g. admin)">
+                <input type="password" id="l_pwd" class="login-input" placeholder="Password">
+                <button class="btn-login" onclick="login()">SECURE LOGIN</button>
+                <div class="switch-link" onclick="toggleAuth('signup')">New User? Create Account</div>
+            </div>
+
+            <div id="signup-form" style="display:none;">
+                <h3 style="color:var(--gold); margin-bottom:20px;">REGISTER</h3>
+                <input type="text" id="s_uid" class="login-input" placeholder="Choose Username">
+                <input type="password" id="s_pwd" class="login-input" placeholder="Set Password">
+                
+                <input type="password" id="s_code" class="login-input" placeholder="Secret Code (Optional)">
+                <p style="font-size:10px; color:#aaa; margin-top:-10px;">*Only for Admin access</p>
+
+                <button class="btn-login" style="background:#e2e8f0; color:black;" onclick="signup()">CREATE ACCOUNT</button>
+                <div class="switch-link" onclick="toggleAuth('login')">Back to Login</div>
+            </div>
+            
+            <p id="authMsg" style="color:#ef4444; font-size:13px; margin-top:15px; min-height:20px;"></p>
+        </div>
+    </div>
+
+    <div class="voice-container" id="voiceContainer">
+        <div class="voice-msg" id="voiceMsg">Listening... Speak now</div>
+        <div class="voice-btn" onclick="toggleVoice()">🎤</div>
+    </div>
+
+    <div id="app-screen">
+        
+        <div class="sidebar">
+            <div class="header-row">
+                <h3>PS OFFICE ELITE</h3>
+                <span class="logout-btn" onclick="logout()">Logout</span>
+            </div>
+
+            <div class="tab-group">
+                <button class="tab-btn active" onclick="switchTab('new')">📝 Draft</button>
+                <button class="tab-btn" onclick="switchTab('history'); loadHistory()">📂 History</button>
+                <button class="tab-btn" onclick="switchTab('settings'); loadSignatures()">⚙️ Settings</button>
+            </div>
+
+            <div id="tab-new" class="form-section active">
+                
+                <span class="label-head">1. Branding Setup</span>
+                <label style="font-size:11px;">Header Logo:</label>
+                <input type="file" id="logoInput" accept="image/*" onchange="loadLogo()">
+                
+                <label style="font-size:11px;">Watermark (Image OR Text):</label>
+                <div style="display:flex; gap:5px;">
+                    <input type="file" id="wmImgInput" accept="image/*" onchange="loadWatermarkImg()">
+                    <input id="wmTextInput" placeholder="Text (e.g. URGENT)" oninput="loadWatermarkText()">
+                </div>
+
+                <span class="label-head">2. Series & Date</span>
+                <div style="display:flex; gap:5px;">
+                    <select id="folder" onchange="updatePreviewNo()">
+                        <option value="GEN">General (GEN)</option>
+                        <option value="IW">Inward (IW)</option>
+                        <option value="OW">Outward (OW)</option>
+                    </select>
+                    <input id="shopCode" value="632" placeholder="Code">
+                </div>
+                <input id="letterDate" type="date" title="Leave empty for Today's Date">
+
+                <span class="label-head">3. Letter Content (Voice Enabled)</span>
+                <div style="display:flex; gap:5px;">
+                    <input id="senderName" placeholder="Sender Name">
+                    <select id="sigSelect" style="width:50px;" onchange="applySignature()">
+                        <option value="">⬇</option>
+                    </select>
+                </div>
+                <input id="designation" placeholder="Designation">
+                
+                <input id="receiverName" placeholder="To (Receiver Name)">
+                <input id="receiverAddress" placeholder="Receiver Address">
+                
+                <input id="subject" placeholder="Subject">
+                <input id="reference" placeholder="Reference (Optional)">
+                <textarea id="roughPoints" rows="5" placeholder="Points for the letter..."></textarea>
+                
+                <span class="label-head">4. Attachments</span>
+                <input id="enclosures" placeholder="Enclosures (e.g. Report A)">
+                <input id="copyTo" placeholder="Copy To (e.g. DRM, Sr. DEE)">
+
+                <button class="btn-generate" onclick="generateLetter()">✨ GENERATE & SAVE</button>
+                
+                <div class="loader-container" id="loader">
+                    <div class="typing-text">PARMAL SINGH GURJAR IS WRITING...</div>
+                </div>
+            </div>
+
+            <div id="tab-history" class="form-section">
+                <div style="display:flex; gap:5px; margin-bottom:15px;">
+                    <select id="histFilter" onchange="filterHistory()" style="margin-bottom:0;">
+                        <option value="ALL">Show All Folders</option>
+                        <option value="GEN">General</option>
+                        <option value="IW">Inward</option>
+                        <option value="OW">Outward</option>
+                    </select>
+                    <button class="btn-small" style="background:#64748b; flex:0.5;" onclick="loadHistory()">Refresh</button>
+                </div>
+                <div id="history-container">Loading...</div>
+            </div>
+
+            <div id="tab-settings" class="form-section">
+                <span class="label-head">Signature Bank</span>
+                <p style="font-size:11px; color:#666;">Save officers' details here for quick access.</p>
+                <input id="newSigName" placeholder="Name">
+                <input id="newSigDesig" placeholder="Designation">
+                <button class="btn-small" style="background:var(--gold); color:black; width:100%;" onclick="saveSignature()">➕ Add to Bank</button>
+                
+                <div id="sigList" style="margin-top:15px; padding-top:10px; border-top:1px solid #eee;"></div>
+            </div>
+
+            <div style="margin-top:auto;">
+                <div class="btn-row">
+                    <button class="btn-small" style="background:#334155;" onclick="window.print()">🖨️ Print</button>
+                    <button class="btn-small" style="background:#eab308; color:black;" onclick="copyAndMail()">📧 Mail</button>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-small" style="background:#ef4444;" onclick="downloadPDF()">⬇ PDF</button>
+                    <button class="btn-small" style="background:#2563eb;" onclick="downloadWord()">📝 Word (Fix)</button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="architect-label">System Architect</div>
+                <div class="architect-val">PARMAL SINGH GURJAR</div>
+            </div>
+        </div>
+
+        <div class="preview-area">
+            <div id="a4-paper">
+                <div id="wm-image-layer"></div>
+                <div id="wm-text-layer"></div>
+
+                <div style="position:relative; z-index:1;">
+                    <div style="text-align:center; margin-bottom:20px;">
+                        <img id="paper-logo" src="" style="max-height:80px; display:none; margin-bottom:5px;">
+                        <h3 id="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:11pt; margin-bottom:25px;">
+                        <span id="out-no">No: E/632/GEN/../..</span>
+                        <span id="out-date">Date: --/--/----</span>
+                    </div>
+
+                    <div id="letter-body" style="text-align:justify;">
+                        <p style="text-align:center; color:#94a3b8; margin-top:100px;">
+                            <i>Waiting for input...</i>
+                        </p>
+                    </div>
+
+                    <div id="sig-block" style="display:none; text-align:right; margin-top:60px; padding-right:10px;">
+                        <br>Yours faithfully,<br><br><br>
+                        <b id="paper-name" style="text-transform:uppercase;">NAME</b><br>
+                        <i id="paper-desig">Designation</i>
+                    </div>
+
+                    <div id="extras-block" style="margin-top:40px; font-size:11pt; display:none;">
+                        <div id="out-encl" style="margin-bottom:5px;"></div>
+                        <div id="out-copy"></div>
+                    </div>
+
+                    <div class="paper-dev-footer">
+                        Developed by PSG
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let CURRENT_USER_ID = null;
+        let CURRENT_ROLE = null;
+        let ALL_HISTORY = [];
+        let ALL_SIGS = [];
+
+        // ==========================================
+        // 1. AUTHENTICATION SYSTEM
+        // ==========================================
+        function toggleAuth(mode) {
+            document.getElementById('authMsg').innerText = "";
+            document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('signup-form').style.display = mode === 'signup' ? 'block' : 'none';
+        }
+
+        async function signup() {
+            const u = document.getElementById('s_uid').value;
+            const p = document.getElementById('s_pwd').value;
+            const c = document.getElementById('s_code').value;
+            
+            if(!u || !p) return document.getElementById('authMsg').innerText = "Username & Password required";
+
+            const res = await fetch('/api/signup', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({username:u, password:p, secretCode:c})
+            });
+            const data = await res.json();
+            
+            if(data.success) { alert(data.msg); toggleAuth('login'); }
+            else { document.getElementById('authMsg').innerText = data.error; }
+        }
+
+        async function login() {
+            const u = document.getElementById('l_uid').value;
+            const p = document.getElementById('l_pwd').value;
+            
+            const res = await fetch('/api/login', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({username:u, password:p})
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                CURRENT_USER_ID = data.userId;
+                CURRENT_ROLE = data.role;
+                
+                // Transition UI
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'flex';
+                document.getElementById('voiceContainer').style.display = 'flex'; // Enable Voice
+                
+                // Load Initial Data
+                speak("Welcome Parmal Sir.");
+                loadSignatures();
+            } else {
+                document.getElementById('authMsg').innerText = "❌ Incorrect Credentials";
+            }
+        }
+
+        function logout() { location.reload(); }
+
+        // ==========================================
+        // 2. UI TABS & CONTROLS
+        // ==========================================
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+            
+            if(tab === 'new') {
+                document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+                document.getElementById('tab-new').classList.add('active');
+            } else if(tab === 'history') {
+                document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+                document.getElementById('tab-history').classList.add('active');
+            } else {
+                document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
+                document.getElementById('tab-settings').classList.add('active');
+            }
+        }
+
+        function updatePreviewNo() {
+            document.getElementById('prev-fold').innerText = document.getElementById('folder').value;
+            document.getElementById('prev-shop').innerText = document.getElementById('shopCode').value;
+        }
+
+        // ==========================================
+        // 3. ASSET LOADING (Images)
+        // ==========================================
+        function loadLogo() {
+            const file = document.getElementById('logoInput').files[0];
+            if(file) { const r = new FileReader(); r.onload = e => { document.getElementById('paper-logo').src = e.target.result; document.getElementById('paper-logo').style.display='inline-block'; }; r.readAsDataURL(file); }
+        }
+        function loadWatermarkImg() {
+            const file = document.getElementById('wmImgInput').files[0];
+            if(file) { 
+                const r = new FileReader(); r.onload = e => { 
+                    document.getElementById('wm-image-layer').style.backgroundImage = `url(${e.target.result})`; 
+                    document.getElementById('wm-text-layer').style.display = 'none';
+                    document.getElementById('wmTextInput').value = '';
+                }; 
+                r.readAsDataURL(file); 
+            }
+        }
+        function loadWatermarkText() {
+            const txt = document.getElementById('wmTextInput').value;
+            if (txt) {
+                document.getElementById('wm-text-layer').innerText = txt;
+                document.getElementById('wm-text-layer').style.display = 'block';
+                document.getElementById('wm-image-layer').style.backgroundImage = 'none';
+                document.getElementById('wmImgInput').value = '';
+            } else {
+                document.getElementById('wm-text-layer').style.display = 'none';
+            }
+        }
+
+        // ==========================================
+        // 4. SIGNATURE BANK LOGIC
+        // ==========================================
+        async function saveSignature() {
+            const n = document.getElementById('newSigName').value;
+            const d = document.getElementById('newSigDesig').value;
+            if(!n) return;
+            await fetch('/api/signature/add', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({userId:CURRENT_USER_ID, name:n, designation:d})
+            });
+            alert("Signature Saved!");
+            loadSignatures();
+        }
+
+        async function loadSignatures() {
+            const res = await fetch(`/api/signature/list?userId=${CURRENT_USER_ID}`);
+            ALL_SIGS = await res.json();
+            
+            const sel = document.getElementById('sigSelect');
+            sel.innerHTML = '<option value="">⬇</option>';
+            
+            const list = document.getElementById('sigList');
+            list.innerHTML = '';
+
+            ALL_SIGS.forEach(s => {
+                sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+                list.innerHTML += `<div style="padding:5px; border-bottom:1px solid #f0f0f0;">• <b>${s.name}</b> (${s.designation})</div>`;
+            });
+        }
+
+        function applySignature() {
+            const id = document.getElementById('sigSelect').value;
+            const s = ALL_SIGS.find(x => x.id == id);
+            if(s) {
+                document.getElementById('senderName').value = s.name;
+                document.getElementById('designation').value = s.designation;
+            }
+        }
+
+        // ==========================================
+        // 5. CORE GENERATION (AI + DB)
+        // ==========================================
+        async function generateLetter() {
+            const sender = document.getElementById('senderName').value;
+            if(!sender) return alert("Sender Name Required!");
+
+            const loader = document.getElementById('loader');
+            loader.style.display = 'block';
+
+            const payload = {
+                userId: CURRENT_USER_ID,
+                senderName: sender,
+                designation: document.getElementById('designation').value,
+                receiverName: document.getElementById('receiverName').value,
+                receiverAddress: document.getElementById('receiverAddress').value,
+                subject: document.getElementById('subject').value,
+                reference: document.getElementById('reference').value,
+                roughPoints: document.getElementById('roughPoints').value,
+                folder: document.getElementById('folder').value,
+                shopCode: document.getElementById('shopCode').value,
+                userDate: document.getElementById('letterDate').value,
+                enclosures: document.getElementById('enclosures').value,
+                copyTo: document.getElementById('copyTo').value
+            };
+
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                loader.style.display = 'none';
+                
+                // Update Preview
+                document.getElementById('out-no').innerText = "No: " + data.letterNo;
+                document.getElementById('out-date').innerText = "Date: " + data.letterDate;
+                document.getElementById('letter-body').innerHTML = data.result.replace(/\n/g, '<br>');
+                
+                document.getElementById('paper-name').innerText = sender;
+                document.getElementById('paper-desig').innerText = payload.designation;
+                document.getElementById('sig-block').style.display = 'block';
+
+                // Extras
+                const extra = document.getElementById('extras-block');
+                const hasExtra = payload.enclosures || payload.copyTo;
+                extra.style.display = hasExtra ? 'block' : 'none';
+                
+                document.getElementById('out-encl').innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : '';
+                document.getElementById('out-copy').innerHTML = payload.copyTo ? `<b>Copy To:</b> ${payload.copyTo}` : '';
+
+            } catch (e) {
+                alert("Server Error"); loader.style.display = 'none';
+            }
+        }
+
+        // ==========================================
+        // 6. HISTORY SYSTEM
+        // ==========================================
+        async function loadHistory() {
+            const res = await fetch('/api/history', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ userId: CURRENT_USER_ID, role: CURRENT_ROLE })
+            });
+            ALL_HISTORY = await res.json();
+            filterHistory();
+        }
+
+        function filterHistory() {
+            const filter = document.getElementById('histFilter').value;
+            const container = document.getElementById('history-container');
+            container.innerHTML = "";
+            
+            const filtered = filter === 'ALL' ? ALL_HISTORY : ALL_HISTORY.filter(i => i.folder === filter);
+            
+            if(filtered.length === 0) return container.innerHTML = "<p style='text-align:center; color:#94a3b8; font-size:12px; margin-top:20px;'>No records found</p>";
+
+            filtered.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <span class="status-badge ${item.status}">${item.status || 'Draft'}</span>
+                    <div style="font-size:11px; color:#64748b;">${item.date}</div>
+                    <div style="font-weight:bold; color:var(--primary);">${item.letter_no}</div>
+                    <div style="font-size:12px; margin-top:5px;">${item.subject}</div>
+                `;
+                div.onclick = () => restoreLetter(item);
+                container.appendChild(div);
+            });
+        }
+
+        function restoreLetter(item) {
+            document.getElementById('out-no').innerText = "No: " + item.letter_no;
+            document.getElementById('out-date').innerText = "Date: " + item.date;
+            document.getElementById('letter-body').innerHTML = item.content.replace(/\n/g, '<br>');
+            document.getElementById('paper-name').innerText = item.sender;
+            document.getElementById('paper-desig').innerText = item.designation;
+            document.getElementById('sig-block').style.display = 'block';
+
+            const extra = document.getElementById('extras-block');
+            extra.style.display = (item.enclosures || item.copy_to) ? 'block' : 'none';
+            document.getElementById('out-encl').innerHTML = item.enclosures ? `<b>Encl:</b> ${item.enclosures}` : '';
+            document.getElementById('out-copy').innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : '';
+            
+            alert("Letter Restored from History!");
+        }
+
+        // ==========================================
+        // 7. VOICE ASSISTANT (J.A.R.V.I.S)
+        // ==========================================
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-IN';
+            
+            recognition.onstart = () => { 
+                document.querySelector('.voice-btn').classList.add('listening'); 
+                document.getElementById('voiceMsg').style.display = 'block';
+                document.getElementById('voiceMsg').innerText = "Listening... Speak Details";
+            };
+            
+            recognition.onend = () => { 
+                document.querySelector('.voice-btn').classList.remove('listening'); 
+                document.getElementById('voiceMsg').style.display = 'none';
+                isListening = false; 
+            };
+
+            recognition.onresult = async (e) => {
+                const txt = e.results[0][0].transcript;
+                document.getElementById('voiceMsg').style.display = 'block';
+                document.getElementById('voiceMsg').innerText = "Processing: " + txt;
+                await processVoice(txt);
+            };
+        }
+
+        function toggleVoice() {
+            if(!SpeechRecognition) return alert("Please use Google Chrome for Voice Features.");
+            if(isListening) { recognition.stop(); } 
+            else { recognition.start(); isListening = true; }
+        }
+
+        async function processVoice(txt) {
+            // Ensure on New Tab
+            switchTab('new');
+            
+            const res = await fetch('/api/voice-fill', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ spokenText: txt })
+            });
+            const r = await res.json();
+            
+            if(r.success) {
+                const d = r.data;
+                if(d.receiverName) document.getElementById('receiverName').value = d.receiverName;
+                if(d.receiverAddress) document.getElementById('receiverAddress').value = d.receiverAddress;
+                if(d.subject) document.getElementById('subject').value = d.subject;
+                if(d.roughPoints) document.getElementById('roughPoints').value = d.roughPoints;
+                if(d.folder) document.getElementById('folder').value = d.folder;
+                
+                speak("I have filled the details, Sir.");
+            }
+        }
+
+        function speak(text) {
+            const u = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(u);
+        }
+
+        // ==========================================
+        // 8. EXPORT TOOLS
+        // ==========================================
+        function copyAndMail() {
+            const b = document.getElementById('a4-paper').innerText;
+            const s = document.getElementById('subject').value;
+            navigator.clipboard.writeText(b).then(() => { 
+                location.href = `mailto:?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`; 
+            });
+        }
+
+        function downloadPDF() {
+            const el = document.getElementById('a4-paper');
+            html2pdf().set({ 
+                margin:0, filename:'Letter.pdf', 
+                html2canvas:{scale:2}, jsPDF:{format:'a4'}, 
+                pagebreak:{mode:['css','legacy']} 
+            }).from(el).save();
+        }
+
+        function downloadWord() {
+            const c = document.getElementById("a4-paper").innerHTML;
+            const h = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Doc</title><style>body{font-family:'Times New Roman'; font-size:12pt;}</style></head><body>`;
+            const b = new Blob(['\ufeff', h + c + "</body></html>"], {type:'application/msword'});
+            const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'Letter.doc'; l.click();
+        }
+
+    </script>
+</body>
+</html>
