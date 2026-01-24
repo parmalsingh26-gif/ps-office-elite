@@ -799,14 +799,14 @@
             const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'Letter.doc'; l.click();
         }
 
-        function printLetter() {
+        // ... पुराने सारे फंक्शन्स (downloadWord, आदि) के खत्म होने के बाद ...
+
+function printLetter() {
     const content = document.getElementById('a4-paper').innerHTML;
     if (!content || content.trim() === "") {
         alert("Pehle letter generate kijiye!");
         return;
     }
-    
-    // नया प्रिंट विंडो खोलना ताकि मेन पेज खराब न हो
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
         <html>
@@ -821,13 +821,13 @@
                 <div id="paper">${content}</div>
                 <script>
                     window.onload = function() { window.print(); window.close(); };
-                </script>
+                <\/script>
             </body>
         </html>
     `);
     printWindow.document.close();
 }
 
-    </script>
+</script>
 </body>
 </html>
