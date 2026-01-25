@@ -236,44 +236,83 @@ app.post('/api/status', (req, res) => {
 // 6. VOICE ASSISTANT API (J.A.R.V.I.S) 🎤
 // ========================================================
 
+// 6. SMART VOICE ASSISTANT API (Phase 1.1 Upgrade) 🎤
 app.post('/api/voice-fill', async (req, res) => {
     try {
         const { spokenText } = req.body;
-        
+
+        // 1. IMPROVED PROMPT (Sender Name & Crash Fix)
         const promptText = `
-            ACT AS: Data Extraction AI.
-            INPUT TEXT: "${spokenText}"
-            TASK: Extract letter details into a JSON Object.
-            
-            FIELDS TO EXTRACT:
-            - receiverName (Who is receiving?)
-            - receiverAddress (Location?)
-            - subject (Main Topic)
-            - roughPoints (Key details/message)
-            - folder (Guess: GEN, IW, or OW based on context. Default: GEN)
-            
-            EXAMPLE OUTPUT:
-            { "receiverName": "DRM", "receiverAddress": "Mumbai", "subject": "Leave Application", "roughPoints": "Sick leave for 2 days", "folder": "GEN" }
-            
-            RULE: Return ONLY valid JSON. No Markdown.
+        ACT AS: Smart Executive Assistant for Indian Railways.
+        INPUT TEXT: "${spokenText}"
+
+        TASK:
+        1. Extract letter details including SENDER NAME.
+        2. DETECT INTENT: 
+           - If user says "bas", "finish", "done", "generate", "itna hi" -> STOP COMMAND.
+        3. OUTPUT FORMAT:
+           - Return ONLY valid JSON. Do not add markdown or explanations.
+
+        FIELDS (JSON):
+        - senderName (Name/Designation of the person SENDING the letter)
+        - receiverName (To whom?)
+        - receiverAddress (Location?)
+        - subject (Main Topic)
+        - roughPoints (Body content)
+        - question (String if asking info, NULL if ready to generate)
+
+        EXAMPLE:
+        Input: "Main SSE Tele hu, DRM ko letter likhna hai chutti ke liye, bas."
+        Output: { "senderName": "SSE Tele", "receiverName": "DRM", "subject": "Leave Application", "question": null }
         `;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        // 2. CALL GEMINI API
+        // ✅ Correct URL for Stable Model (1500 limit)
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
         const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-        
+
         let rawText = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        // Clean JSON string
-        rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
         
+        // 3. ROBUST CLEANING (Fixes Connection Error on Long Text) 🛡️
+        if (rawText) {
+            // Remove markdown code blocks
+            rawText = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+            
+            // Find valid JSON brackets (Start { and End })
+            const firstBrace = rawText.indexOf('{');
+            const lastBrace = rawText.lastIndexOf('}');
+            
+            if (firstBrace !== -1 && lastBrace !== -1) {
+                rawText = rawText.substring(firstBrace, lastBrace + 1);
+            }
+        }
+
         const jsonData = JSON.parse(rawText);
         res.json({ success: true, data: jsonData });
 
     } catch (error) {
-        console.error("Voice AI Error:", error);
-        res.status(500).json({ success: false });
+        // 1. एरर को छोटा करके दिखाएं
+        console.error("❌ Error:", error.message);
+
+        // 2. अगर Google ने रोका (Limit Reached - 429)
+        if (error.response && error.response.status === 429) {
+            console.log("⚠️ Google API Limit Reached (Wait 1 min)");
+            
+            // AI को बोलने दें कि सर्वर बिजी है
+            return res.json({ 
+                success: true, 
+                data: { 
+                    question: "Server abhi busy hai sir. Kripya 1 minute ruk kar try karein.", 
+                    senderName: null 
+                } 
+            });
+        }
+
+        // 3. कोई और एरर
+        res.status(500).json({ success: false, error: "Internal Server Error" });
     }
 });
-
+  
 
 // ========================================================
 // 7. SERVER START

@@ -232,6 +232,35 @@
 select.login-input option {
     background: #1e293b;
     color: white;
+}
+/* --- PRINT MAGIC CODE --- */
+@media print {
+  /* 1. सब कुछ छुपा दो */
+  body * {
+    visibility: hidden;
+  }
+
+  /* 2. सिर्फ 'a4-paper' (आपका लेटर) को दिखाओ */
+  #a4-paper, #a4-paper * {
+    visibility: visible;
+  }
+
+  /* 3. इसे पन्ने पर सेट करो */
+  #a4-paper {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white;
+    box-shadow: none !important; /* परछाई हटाओ */
+  }
+
+  /* 4. बटन्स को प्रिंट में मत आने दो */
+  button, .no-print {
+    display: none !important;
+  }
 }  
     </style>
 </head>
@@ -376,7 +405,7 @@ select.login-input option {
                 <input id="enclosures" placeholder="Enclosures (e.g. Report A)">
                 <input id="copyTo" placeholder="Copy To (e.g. DRM, Sr. DEE)">
 
-                <button class="btn-generate" onclick="generateLetter()">✨ GENERATE & SAVE</button>
+                <button id="generateBtn" class="btn-generate" onclick="generateLetter()">✨ GENERATE & SAVE</button>
                 
                 <div class="loader-container" id="loader">
                     <div class="typing-text">PARMAL SINGH GURJAR IS WRITING...</div>
@@ -783,7 +812,7 @@ async function generateLetter() {
                 const txt = e.results[0][0].transcript;
                 document.getElementById('voiceMsg').style.display = 'block';
                 document.getElementById('voiceMsg').innerText = "Processing: " + txt;
-                await processVoice(txt);
+                await handleVoiceCommand(txt);
             };
         }
 
@@ -873,6 +902,92 @@ async function generateLetter() {
     // 5. प्रिंट होते ही पेज को रीलोड कर दो (ताकि वेबसाइट वापस आ जाए)
     window.location.reload(); 
 }
+
+    // ==========================================
+    // 🎤 PHASE 1.2: FINAL TALKING JARVIS (Auto-Loop & Auto-Click)
+    // ==========================================
+
+    // 1. AI की आवाज़ (Auto-Mic के साथ)
+    function speakComputer(text, wantReply = false) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // पुरानी बात काटें
+
+            const speech = new SpeechSynthesisUtterance(text);
+            speech.lang = 'hi-IN'; 
+            speech.rate = 1;
+            speech.pitch = 1;
+
+            // जब बोलना खत्म हो, तब क्या करें?
+            if (wantReply === true) {
+                speech.onend = function() {
+                    console.log("AI finished. Mic turning ON...");
+                    setTimeout(() => {
+                        try {
+                            if(typeof recognition !== 'undefined') recognition.start(); 
+                            document.getElementById('voiceMsg').innerText = "Sun raha hu..."; 
+                        } catch (e) { console.log("Mic already active"); }
+                    }, 500);
+                };
+            }
+
+            window.speechSynthesis.speak(speech);
+        }
+    }
+
+    // 2. कमांड और ऑटो-क्लिक (Auto-Click Update)
+    async function handleVoiceCommand(spokenText) {
+        console.log("Sending to AI:", spokenText);
+        const statusElem = document.getElementById('statusMsg'); 
+        if(statusElem) statusElem.innerText = "🤖 AI सोच रहा है...";
+
+        try {
+            const response = await fetch('/api/voice-fill', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ spokenText: spokenText })
+            });
+
+            const result = await response.json();
+            const data = result.data;
+
+            // SCENARIO A: अगर जानकारी अधूरी है (AI सवाल पूछेगा)
+            if (data.question) {
+                if(statusElem) statusElem.innerText = "❓ " + data.question;
+                
+                // TRUE = बोलने के बाद माइक फिर से ऑन होगा (Loop)
+                speakComputer(data.question, true); 
+            } 
+            
+            // SCENARIO B: अगर सब क्लियर है (या यूजर ने कहा "बस")
+            else {
+                // फॉर्म भरें
+                if(data.senderName) document.getElementById('senderName').value = data.senderName;
+                if(data.receiverName) document.getElementById('receiver').value = data.receiverName;
+                if(data.receiverAddress) document.getElementById('address').value = data.receiverAddress;
+                if(data.subject) document.getElementById('subject').value = data.subject;
+                if(data.roughPoints) document.getElementById('content').value = data.roughPoints;
+
+                // AI बताएगा और माइक बंद रखेगा
+                speakComputer("Okay sir. Generating letter now.", false);
+                if(statusElem) statusElem.innerText = "✅ काम हो गया! लिख रहा हूँ...";
+
+                // ⚡ AUTO-CLICK MAGIC: 1.5 सेकंड बाद बटन दबेगा
+                setTimeout(() => {
+                    const genBtn = document.getElementById('generateBtn');
+                    if (genBtn) {
+                        genBtn.click();
+                    } else {
+                        // अगर ID नहीं मिली तो कंसोल में बताएगा
+                        console.log("Button ID 'generateBtn' not found!");
+                    }
+                }, 1500);
+            }
+
+        } catch (error) {
+            console.error("Error:", error);
+            speakComputer("Sorry sir, connection error.", false);
+        }
+    }
 
 </script>
 </body>
