@@ -934,60 +934,32 @@ async function generateLetter() {
         }
     }
 
-    // 2. कमांड और ऑटो-क्लिक (Auto-Click Update)
-    async function handleVoiceCommand(spokenText) {
-        console.log("Sending to AI:", spokenText);
-        const statusElem = document.getElementById('statusMsg'); 
-        if(statusElem) statusElem.innerText = "🤖 AI सोच रहा है...";
+    // 🎤 Voice Fill Function (Updated for Direct Mode)
+async function handleVoiceInput(spokenText) {
+    try {
+        const response = await fetch('/api/voice-fill', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spokenText })
+        });
 
-        try {
-            const response = await fetch('/api/voice-fill', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ spokenText: spokenText })
-            });
+        const data = await response.json();
+        console.log("📦 Received Data:", data); // ब्राउज़र के Console (F12) में चेक करें
 
-            const result = await response.json();
-            const data = result.data;
-
-            // SCENARIO A: अगर जानकारी अधूरी है (AI सवाल पूछेगा)
-            if (data.question) {
-                if(statusElem) statusElem.innerText = "❓ " + data.question;
-                
-                // TRUE = बोलने के बाद माइक फिर से ऑन होगा (Loop)
-                speakComputer(data.question, true); 
-            } 
-            
-            // SCENARIO B: अगर सब क्लियर है (या यूजर ने कहा "बस")
-            else {
-                // फॉर्म भरें
-                if(data.senderName) document.getElementById('senderName').value = data.senderName;
-                if(data.receiverName) document.getElementById('receiver').value = data.receiverName;
-                if(data.receiverAddress) document.getElementById('address').value = data.receiverAddress;
-                if(data.subject) document.getElementById('subject').value = data.subject;
-                if(data.roughPoints) document.getElementById('content').value = data.roughPoints;
-
-                // AI बताएगा और माइक बंद रखेगा
-                speakComputer("Okay sir. Generating letter now.", false);
-                if(statusElem) statusElem.innerText = "✅ काम हो गया! लिख रहा हूँ...";
-
-                // ⚡ AUTO-CLICK MAGIC: 1.5 सेकंड बाद बटन दबेगा
-                setTimeout(() => {
-                    const genBtn = document.getElementById('generateBtn');
-                    if (genBtn) {
-                        genBtn.click();
-                    } else {
-                        // अगर ID नहीं मिली तो कंसोल में बताएगा
-                        console.log("Button ID 'generateBtn' not found!");
-                    }
-                }, 1500);
+        // डेटा को बॉक्स में डालना
+        if (data.roughPoints) {
+            const roughBox = document.getElementById('roughPoints');
+            if (roughBox) {
+                roughBox.value = data.roughPoints;
+                console.log("✅ roughPoints Box Filled!");
+            } else {
+                console.error("❌ Error: 'roughPoints' ID वाला बॉक्स नहीं मिला!");
             }
-
-        } catch (error) {
-            console.error("Error:", error);
-            speakComputer("Sorry sir, connection error.", false);
         }
+    } catch (error) {
+        console.error("❌ Fetch Error:", error);
     }
+}
 
 </script>
 </body>

@@ -236,83 +236,16 @@ app.post('/api/status', (req, res) => {
 // 6. VOICE ASSISTANT API (J.A.R.V.I.S) 🎤
 // ========================================================
 
-// 6. SMART VOICE ASSISTANT API (Phase 1.1 Upgrade) 🎤
-app.post('/api/voice-fill', async (req, res) => {
-    try {
-        const { spokenText } = req.body;
-
-        // 1. IMPROVED PROMPT (Sender Name & Crash Fix)
-        const promptText = `
-        ACT AS: Smart Executive Assistant for Indian Railways.
-        INPUT TEXT: "${spokenText}"
-
-        TASK:
-        1. Extract letter details including SENDER NAME.
-        2. DETECT INTENT: 
-           - If user says "bas", "finish", "done", "generate", "itna hi" -> STOP COMMAND.
-        3. OUTPUT FORMAT:
-           - Return ONLY valid JSON. Do not add markdown or explanations.
-
-        FIELDS (JSON):
-        - senderName (Name/Designation of the person SENDING the letter)
-        - receiverName (To whom?)
-        - receiverAddress (Location?)
-        - subject (Main Topic)
-        - roughPoints (Body content)
-        - question (String if asking info, NULL if ready to generate)
-
-        EXAMPLE:
-        Input: "Main SSE Tele hu, DRM ko letter likhna hai chutti ke liye, bas."
-        Output: { "senderName": "SSE Tele", "receiverName": "DRM", "subject": "Leave Application", "question": null }
-        `;
-
-        // 2. CALL GEMINI API
-        // ✅ Correct URL for Stable Model (1500 limit)
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
-        const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-
-        let rawText = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        
-        // 3. ROBUST CLEANING (Fixes Connection Error on Long Text) 🛡️
-        if (rawText) {
-            // Remove markdown code blocks
-            rawText = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
-            
-            // Find valid JSON brackets (Start { and End })
-            const firstBrace = rawText.indexOf('{');
-            const lastBrace = rawText.lastIndexOf('}');
-            
-            if (firstBrace !== -1 && lastBrace !== -1) {
-                rawText = rawText.substring(firstBrace, lastBrace + 1);
-            }
-        }
-
-        const jsonData = JSON.parse(rawText);
-        res.json({ success: true, data: jsonData });
-
-    } catch (error) {
-        // 1. एरर को छोटा करके दिखाएं
-        console.error("❌ Error:", error.message);
-
-        // 2. अगर Google ने रोका (Limit Reached - 429)
-        if (error.response && error.response.status === 429) {
-            console.log("⚠️ Google API Limit Reached (Wait 1 min)");
-            
-            // AI को बोलने दें कि सर्वर बिजी है
-            return res.json({ 
-                success: true, 
-                data: { 
-                    question: "Server abhi busy hai sir. Kripya 1 minute ruk kar try karein.", 
-                    senderName: null 
-                } 
-            });
-        }
-
-        // 3. कोई और एरर
-        res.status(500).json({ success: false, error: "Internal Server Error" });
-    }
+/// 🎤 DIRECT VOICE CAPTURE (बिना AI के सीधा डेटा भरना)
+app.post('/api/voice-fill', (req, res) => {
+    const { spokenText } = req.body;
+    console.log("🎤 Mic Heard:", spokenText); 
+    
+    // बिना किसी देरी के सीधा जवाब
+    res.json({
+        roughPoints: spokenText // आपकी आवाज़ सीधे इस नाम से जाएगी
+    });
 });
-  
 
 // ========================================================
 // 7. SERVER START
