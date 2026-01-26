@@ -808,12 +808,25 @@ async function generateLetter() {
                 isListening = false; 
             };
 
-            recognition.onresult = async (e) => {
-                const txt = e.results[0][0].transcript;
-                document.getElementById('voiceMsg').style.display = 'block';
-                document.getElementById('voiceMsg').innerText = "Processing: " + txt;
-                await handleVoiceCommand(txt);
-            };
+            // 🎤 DIRECT FILL CODE (Corrected Final Version)
+    recognition.onresult = function(event) {
+    // 1. आवाज़ पकड़ी
+    const spokenText = event.results[0][0].transcript;
+    console.log("🎤 बोला गया:", spokenText);
+
+    // 2. सीधा डब्बा ढूंढा
+    const roughBox = document.getElementById('roughPoints');
+
+    // 3. और भर दिया (बिना किसी रूकावट के)
+    if (roughBox) {
+        roughBox.value = spokenText;
+
+        // (Optional) 'Listening...' वाला मैसेज हटाने के लिए
+        if (document.getElementById('voiceMsg')) {
+            document.getElementById('voiceMsg').style.display = 'none';
+        }
+    } // ✅ यहाँ वो ब्रैकेट लगा दिया जो पहले मिसिंग था
+};
         }
 
         function toggleVoice() {
@@ -935,29 +948,19 @@ async function generateLetter() {
     }
 
     // 🎤 Voice Fill Function (Updated for Direct Mode)
+// 🎤 DIRECT FILL FUNCTION (Line 938 par paste karein)
 async function handleVoiceInput(spokenText) {
-    try {
-        const response = await fetch('/api/voice-fill', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ spokenText })
-        });
-
-        const data = await response.json();
-        console.log("📦 Received Data:", data); // ब्राउज़र के Console (F12) में चेक करें
-
-        // डेटा को बॉक्स में डालना
-        if (data.roughPoints) {
-            const roughBox = document.getElementById('roughPoints');
-            if (roughBox) {
-                roughBox.value = data.roughPoints;
-                console.log("✅ roughPoints Box Filled!");
-            } else {
-                console.error("❌ Error: 'roughPoints' ID वाला बॉक्स नहीं मिला!");
-            }
-        }
-    } catch (error) {
-        console.error("❌ Fetch Error:", error);
+    console.log("🎤 Speaking:", spokenText);
+    
+    // सीधा बॉक्स ढूंढो
+    const roughBox = document.getElementById('roughPoints');
+    
+    // और भर दो (No AI, No Wait)
+    if (roughBox) {
+        roughBox.value = spokenText;
+        console.log("✅ Data filled directly!");
+    } else {
+        alert("Box nahi mila! ID check karein.");
     }
 }
 

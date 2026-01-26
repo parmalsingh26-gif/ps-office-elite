@@ -238,13 +238,7 @@ app.post('/api/status', (req, res) => {
 
 /// 🎤 DIRECT VOICE CAPTURE (बिना AI के सीधा डेटा भरना)
 app.post('/api/voice-fill', (req, res) => {
-    const { spokenText } = req.body;
-    console.log("🎤 Mic Heard:", spokenText); 
-    
-    // बिना किसी देरी के सीधा जवाब
-    res.json({
-        roughPoints: spokenText // आपकी आवाज़ सीधे इस नाम से जाएगी
-    });
+    res.json({ status: "Done" });
 });
 
 // ========================================================
