@@ -6,11 +6,52 @@
     <title>PS OFFICE ELITE - Platinum Edition</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         /* =========================================
            1. CORE VARIABLES & THEME
            ========================================= */
+           /* --- A4 PAGE & TOOLBAR STYLE START --- */
+.print-page {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 20mm;
+    margin: 10px auto;
+    background: white;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    border: 1px solid #ddd;
+    position: relative;
+    overflow: hidden;
+}
+/* ✅ SMART TOOLBAR (Line 26 ke liye) */
+.editor-toolbar {
+    width: 210mm;           /* Paper ke barabar */
+    max-width: 100%;
+    height: auto;
+    min-height: 40px;       /* Patli Patti */
+    
+    background: #ffffff;    /* White Background */
+    border-radius: 8px;     /* Gol Kone */
+    margin: 0 auto 10px auto; /* Center me aur Paper se thoda upar */
+    
+    display: flex;
+    align-items: center;
+    justify-content: flex-start; /* Buttons Left side rahenge */
+    gap: 10px;               
+    padding: 8px 15px;      
+    
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+    border: 1px solid #e2e8f0;
+    z-index: 100;
+}
+.editor-toolbar button {
+    background: white; border: 1px solid #ccc; padding: 5px 10px; cursor: pointer; font-weight: bold;
+}
+@media print {
+    .editor-toolbar { display: none !important; }
+    .print-page { box-shadow: none; border: none; margin: 0; page-break-after: always; }
+}
+/* --- A4 STYLE END --- */
         :root { 
             --primary: #0f172a; 
             --gold: #d4af37; 
@@ -187,11 +228,17 @@
         /* =========================================
            5. PREVIEW AREA & A4 PAPER
            ========================================= */
-        .preview-area { 
-            flex: 1; background: #334155; display: flex; 
-            justify-content: center; padding: 50px; overflow-y: auto; 
-        }
-        
+        /* === FIX: Toolbar Position (Column Mode) === */
+    .preview-area {
+    flex: 1;
+    background: #334155;    /* Dark Theme Background */
+    display: flex;
+    flex-direction: column; /* ✨ MAGIC: Ye Toolbar ko Upar aur Paper ko Niche layega */
+    align-items: center;    /* Center Alignment */
+    padding-top: 30px;      /* Upar thoda gap */
+    overflow-y: auto;       /* Scroll allow karega */
+    }
+ 
         #a4-paper { 
             width: 210mm; min-height: 297mm; 
             background: white; padding: 15mm 20mm; 
@@ -262,38 +309,215 @@ select.login-input option {
     display: none !important;
   }
 }  
+/* === 1. NEW LOGIN DESIGN (Photo 1) === */
+#login-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); /* Blue Background */
+    display: flex; justify-content: center; align-items: center; z-index: 9999;
+}
+.login-card {
+    background: white; padding: 40px; border-radius: 15px; width: 380px; text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: sans-serif;
+}
+.login-input {
+    width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd;
+    border-radius: 8px; background: #f4f4f4; outline: none;
+}
+.btn-login {
+    width: 100%; padding: 12px; background: #0056b3; color: white; border: none;
+    border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px;
+}
+
+/* === 2. BLUE SIDEBAR (Photo 2) === */
+.sidebar {
+    background: #004aad !important; /* Royal Blue */
+    color: white !important; width: 260px; padding-top: 20px;
+}
+.btn-new-letter {
+    background: white; color: #004aad; padding: 12px; border-radius: 50px;
+    text-align: center; font-weight: bold; margin: 20px; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.nav-links li { color: rgba(255,255,255,0.8); padding: 12px 20px; cursor: pointer; }
+.nav-links li:hover, .nav-links li.active { background: rgba(255,255,255,0.2); color: white; }
+
+/* === 3. EDITOR TOOLBAR (Photo 3) === */
+.toolbar {
+    background: white; padding: 10px; border-radius: 8px; margin-bottom: 15px;
+    display: flex; gap: 10px; align-items: center; border: 1px solid #ddd;
+}
+.tool-btn { border: none; background: transparent; cursor: pointer; padding: 5px 10px; }
+.tool-btn:hover { background: #eee; border-radius: 4px; }
+/* === PREMIUM LOGIN DESIGN (Start) === */
+
+/* 1. Google Fonts Import */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600&display=swap');
+
+/* 2. Login Background (Royal Blue Gradient) */
+/* === 2. OFFICE BACKGROUND (With Photo & Shadow) === */
+#login-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+    
+    /* 1. Office Table Photo */
+    background: url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop') no-repeat center center fixed;
+    background-size: cover;
+
+    /* 2. Blue Shadow Overlay (Taaki photo thodi neeli dikhe) */
+    box-shadow: inset 0 0 0 2000px rgba(30, 58, 138, 0.5);
+
+    /* 3. Blur Effect */
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+
+    display: flex; justify-content: center; align-items: center; 
+    z-index: 9999;
+    font-family: 'Inter', sans-serif;
+}
+
+/* 3. The White Card */
+.login-card {
+    background: #ffffff;
+    width: 380px;
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+/* 4. Input Fields */
+.login-input {
+    width: 100%;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background-color: #f3f4f6 !important; /* Light Gray */
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    color: #1f2937 !important; /* Dark Text */
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+.login-input:focus {
+    background-color: #ffffff !important;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* 5. Login Button */
+.btn-login {
+    width: 100%;
+    padding: 14px;
+    background-color: #2563eb; /* Bright Blue */
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.btn-login:hover { background-color: #1d4ed8; }
+
+/* === PREMIUM LOGIN DESIGN (End) === */
+/* === 1. WORD PROCESSOR TOOLBAR (New Add-on) === */
+.editor-toolbar {
+    width: 210mm;
+    margin: 0 auto 5px auto; /* Paper ke theek upar */
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.tool-btn-adv {
+    background: white; border: 1px solid #e2e8f0;
+    color: #334155; padding: 6px 10px; border-radius: 6px;
+    cursor: pointer; font-size: 14px; transition: 0.2s;
+    min-width: 32px; text-align: center;
+}
+.tool-btn-adv:hover { background: #e0f2fe; color: #0284c7; border-color: #0284c7; }
+
+/* === 2. SMART PAPER (Auto-Grow & Safe Layers) === */
+/* Purane #a4-paper ko override karega */
+#a4-paper {
+    height: auto !important;       /* Page content ke hisab se badhega */
+    min-height: 297mm;             /* A4 size maintain karega */
+    overflow: visible !important;  /* Content katega nahi */
+    /* Page Break Guide (Laal Line har page end par) */
+    background-image: linear-gradient(to bottom, transparent 99.8%, #ffcccc 99.8%);
+    background-size: 100% 297mm;
+}
+
+/* === 3. LAYER PROTECTION (Logo & Watermark Lock) === */
+.locked-layer {
+    pointer-events: none; /* Mouse iske aar-paar nikal jayega */
+    user-select: none;    /* Select nahi hoga */
+}
+
+/* User jaha likhega */
+#letter-body {
+    outline: none; /* Click karne par blue border nahi aayegi */
+    cursor: text;
+    position: relative;
+    z-index: 50; /* Ye sabse upar rahega */
+    min-height: 200px;
+}
+
+/* === 4. PRINT SAFETY (Toolbar Hide) === */
+@media print {
+    .editor-toolbar, .no-print { display: none !important; }
+    #a4-paper { 
+        background-image: none !important; /* Print me laal line gayab */
+        box-shadow: none !important;
+        margin: 0; width: 100%;
+    }
+}
     </style>
 </head>
 <body>
 
-    <div id="login-screen">
-        <div class="brand-subtitle">System Architect</div>
-        <div class="brand-name">PARMAL SINGH GURJAR</div>
-
-        <div class="login-card">
-            <div id="login-form">
-                <input type="text" id="l_uid" class="login-input" placeholder="Username (e.g. admin)">
-                <input type="password" id="l_pwd" class="login-input" placeholder="Password">
-                <button class="btn-login" onclick="login()">SECURE LOGIN</button>
-                <div class="switch-link" onclick="toggleAuth('signup')">New User? Create Account</div>
-            </div>
-
-            <div id="signup-form" style="display:none;">
-                <h3 style="color:var(--gold); margin-bottom:20px;">REGISTER</h3>
-                <input type="text" id="s_uid" class="login-input" placeholder="Choose Username">
-                <input type="password" id="s_pwd" class="login-input" placeholder="Set Password">
-                
-                <input type="password" id="s_code" class="login-input" placeholder="Secret Code (Optional)">
-                <p style="font-size:10px; color:#aaa; margin-top:-10px;">*Only for Admin access</p>
-
-                <button class="btn-login" style="background:#e2e8f0; color:black;" onclick="signup()">CREATE ACCOUNT</button>
-                <div class="switch-link" onclick="toggleAuth('login')">Back to Login</div>
-            </div>
-            
-            <p id="authMsg" style="color:#ef4444; font-size:13px; margin-top:15px; min-height:20px;"></p>
+  <div id="login-screen">
+    <div class="login-card">
+        
+        <div style="width: 64px; height: 64px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
+            <i class="fas fa-train" style="font-size: 28px; color: #2563eb;"></i>
         </div>
-    </div>
 
+        <h2 style="color: #1e293b; margin: 0 0 5px 0; font-family: 'Playfair Display', serif; font-size: 24px;">Railway Office System</h2>
+        <p style="color: #64748b; font-size: 12px; margin-bottom: 30px; letter-spacing: 0.5px;">PSG ULTIMATE OFFICE AUTOMATION</p>
+        
+        <div style="text-align: left;">
+            <label style="font-size: 13px; color: #475569; font-weight: 500; margin-bottom: 6px; display: block;">Username</label>
+            <input type="text" id="user_id" class="login-input" placeholder="admin">
+            
+            <label style="font-size: 13px; color: #475569; font-weight: 500; margin-bottom: 6px; display: block;">Password</label>
+            <input type="password" id="user_pass" class="login-input" placeholder="••••••••">
+        </div>
+
+        <button class="btn-login" onclick="startLogin()">Secure Access</button>
+        <p style="margin-top: 25px; font-size: 11px; color: #94a3b8;">GOVERNMENT OF INDIA</p>
+    </div>
+</div>
+<script>
+    function startLogin() {
+        // 1. वैल्यू उठाओ
+        const u = document.getElementById('user_id').value;
+        const p = document.getElementById('user_pass').value;
+
+        // 2. चेक करो
+        if (u === "admin" && p === "admin123") {
+            // स्क्रीन हटाओ
+            document.getElementById('login-screen').style.display = 'none';
+            // आवाज़
+            const msg = new SpeechSynthesisUtterance("Welcome Parmal Sir");
+            window.speechSynthesis.speak(msg);
+        } else {
+            alert("❌ गलत पासवर्ड! (Username: admin / Pass: admin123)");
+        }
+    }
+</script>
     <div class="voice-container" id="voiceContainer">
         <div class="voice-msg" id="voiceMsg">Listening... Speak now</div>
         <div class="voice-btn" onclick="toggleVoice()">🎤</div>
@@ -301,7 +525,7 @@ select.login-input option {
 
     <div id="app-screen">
         
-        <div class="sidebar">
+        <div class="sidebar" style="background: #fdf5e6 !important; color: #333 !important; border-right: 1px solid #ccc;">
             <div class="header-row">
                 <h3>PS OFFICE ELITE</h3>
                 <span class="logout-btn" onclick="logout()">Logout</span>
@@ -315,18 +539,36 @@ select.login-input option {
 
             <div id="tab-new" class="form-section active">
              
-                <div style="background: #e2e8f0; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1;">
+                <div style="background: #f5f5dc; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1;">
     <span class="label-head" style="margin-top:0;">🤖 AI BRAIN SETTINGS</span>
     
     <div style="margin-top:5px;">
         <label style="font-size:10px; font-weight:bold;">Organization Type:</label>
-        <select id="orgType" class="login-input" style="color:black; background:white; margin-bottom:5px;">
-            <option value="Railway">🚂 Indian Railways</option>
-            <option value="Bank">🏦 Banking/Finance</option>
-            <option value="SSC">🏛️ SSC / Govt Office</option>
-            <option value="Corporate">💼 Corporate</option>
-            <option value="Other">📝 General</option>
-        </select>
+        <select id="orgType" class="login-input" style="color:black; background:white; margin-bottom:5px;" onchange="toggleManualInput()">
+    <option value="Railway">Indian Railways</option>
+    <option value="Bank">Banking/Finance</option>
+    <option value="SSC">SSC / Govt Office</option>
+    <option value="Corporate">Corporate</option>
+    <option value="Other">General</option>
+    <option value="Manual">Manual (Custom Header)</option>
+    <option value="None">None (No Header)</option>
+</select>
+
+<input type="text" id="manual-header-input" placeholder="Enter Custom Header Here..." 
+       style="display:none; width:98%; padding:8px; margin-bottom:10px; border:1px solid #ccc; border-radius:4px; font-size:14px;">
+
+<script>
+function toggleManualInput() {
+    var dropdown = document.getElementById("orgType");
+    var inputBox = document.getElementById("manual-header-input");
+    if (dropdown.value === "Manual") {
+        inputBox.style.display = "block";
+    } else {
+        inputBox.style.display = "none";
+        inputBox.value = ""; // Hide hone par value saaf kar de
+    }
+}
+</script>
     </div>
 
     <div style="display:flex; gap:5px;">
@@ -453,9 +695,23 @@ select.login-input option {
         </div>
 
         <div class="preview-area">
+            <div class="editor-toolbar" id="wordToolbar">
+    <button class="tool-btn-adv" onclick="formatDoc('bold')" title="Bold"><b>B</b></button>
+    <button class="tool-btn-adv" onclick="formatDoc('italic')" title="Italic"><i>I</i></button>
+    <button class="tool-btn-adv" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
+    <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
+    
+    <button class="tool-btn-adv" onclick="formatDoc('justifyLeft')"><i class="fas fa-align-left"></i></button>
+    <button class="tool-btn-adv" onclick="formatDoc('justifyCenter')"><i class="fas fa-align-center"></i></button>
+    <button class="tool-btn-adv" onclick="formatDoc('justifyRight')"><i class="fas fa-align-right"></i></button>
+    <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
+
+    <button class="tool-btn-adv" onclick="formatDoc('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
+    <button class="tool-btn-adv" onclick="formatDoc('undo')" title="Undo"><i class="fas fa-undo"></i></button>
+</div>
             <div id="a4-paper">
-                <div id="wm-image-layer"></div>
-                <div id="wm-text-layer"></div>
+               <div id="wm-image-layer" class="locked-layer"></div>
+                <div id="wm-text-layer" class="locked-layer"></div>
 
                 <div style="position:relative; z-index:1;">
                     <div style="text-align:center; margin-bottom:20px;">
@@ -463,27 +719,27 @@ select.login-input option {
                         <h3 id="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
                     </div>
 
-                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:11pt; margin-bottom:25px;">
-                        <span id="out-no">No: E/632/GEN/../..</span>
-                        <span id="out-date">Date: --/--/----</span>
-                    </div>
+                <div contenteditable="false" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
+                    <span id="out-no">No: E/632/GEN/../..</span>
+                    <span id="out-date">Date: --/--/----</span>
+                </div> <div id="letter-body" contenteditable="true" ...>
 
-                    <div id="letter-body" style="text-align:justify;">
+                    <div id="letter-body" contenteditable="true" style="text-align: justify; padding: 10px; min-height: 400px;">
                         <p style="text-align:center; color:#94a3b8; margin-top:100px;">
                             <i>Waiting for input...</i>
                         </p>
                     </div>
-
-                    <div id="sig-block" style="display:none; text-align:right; margin-top:60px; padding-right:10px;">
-                        <br>Yours faithfully,<br><br><br>
-                        <b id="paper-name" style="text-transform:uppercase;">NAME</b><br>
-                        <i id="paper-desig">Designation</i>
-                    </div>
+            
 
                     <div id="extras-block" style="margin-top:40px; font-size:11pt; display:none;">
                         <div id="out-encl" style="margin-bottom:5px;"></div>
                         <div id="out-copy"></div>
                     </div>
+                        <div id="sig-block" style="margin-top: 50px; text-align: right; display: none; padding-right: 20px;">
+                            <br>Yours faithfully,<br><br><br>
+                            <b id="paper-name" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
+                            <i id="paper-desig" style="font-size: 13px;"></i>
+                        </div>
 
                     <div class="paper-dev-footer">
                         Developed by PSG
@@ -709,28 +965,104 @@ async function generateLetter() {
         document.getElementById('out-date').innerText = "Date: " + (data.letterDate || new Date().toLocaleDateString());
         
         // Custom Header Update
-        const deptHeader = document.getElementById('paper-dept');
-        if(org === 'Railway') deptHeader.innerText = "INDIAN RAILWAYS";
-        else if(org === 'Bank') deptHeader.innerText = "BANKING DIVISION";
-        else if(org === 'Corporate') deptHeader.innerText = "CORPORATE OFFICE";
-        else deptHeader.innerText = "GOVERNMENT OF INDIA";
+        // --- NEW REPLACEMENT CODE START ---
+    const deptHeader = document.getElementById('paper-dept');
+    
+    // Manual text wale input box ki value lena
+    // Note: Ensure karein ki HTML mein input ki id 'manual-header-text' ho
+    const manualInput = document.getElementById('manual-header-input');
+    const manualText = manualInput ? manualInput.value : "";
 
-        document.getElementById('letter-body').innerHTML = data.result.replace(/\n/g, '<br>');
-        document.getElementById('paper-name').innerText = sender;
-        document.getElementById('paper-desig').innerText = payload.designation;
-        document.getElementById('sig-block').style.display = 'block';
+    // Sabse pehle element ko visible karein (reset)
+    deptHeader.style.display = 'block';
 
-        // Extras
-        const extra = document.getElementById('extras-block');
-        const hasExtra = payload.enclosures || payload.copyTo;
-        extra.style.display = hasExtra ? 'block' : 'none';
+    if (org === 'Railway') {
+        deptHeader.innerText = "INDIAN RAILWAYS";
+    } 
+    else if (org === 'Bank') {
+        deptHeader.innerText = "BANKING DIVISION";
+    } 
+    else if (org === 'Corporate') {
+        deptHeader.innerText = "CORPORATE OFFICE";
+    } 
+    else if (org === 'Manual') {
+        // Agar Manual hai to input box ki value le, nahi to default text
+        deptHeader.innerText = manualText.trim() !== "" ? manualText : "GOVERNMENT OF INDIA";
+    } 
+    else if (org === 'None') {
+        // Agar None hai to text khali karein aur element hide kar dein
+        deptHeader.innerText = "";
+        deptHeader.style.display = 'none'; 
+    } 
+    else {
+        // Default Case
+        deptHeader.innerText = "GOVERNMENT OF INDIA";
+    }
+    // 1. Letter Body
+        const bodyEl = document.getElementById('letter-body');
+        if (bodyEl) {
+            bodyEl.innerHTML = data.result.replace(/\n/g, '<br>');
+        }
+
+        // 2. Extras (Safe Mode)
+        const enclEl = document.getElementById('out-encl');
+        if (enclEl) {
+            enclEl.innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : "";
+        }
+
+        const copyEl = document.getElementById('out-copy');
+        if (copyEl) {
+            copyEl.innerHTML = payload.copyTo ? `<b>Copy To:</b> ${payload.copyTo}` : "";
+        }
+
+        const extrasBlock = document.getElementById('extras-block');
+        if (extrasBlock) {
+             const hasContent = payload.enclosures || payload.copyTo;
+             extrasBlock.style.display = hasContent ? 'block' : 'none';
+        }
+
+        // === 3. SIGNATURE BLOCK (AUTO-REPAIR & ERROR PROOF) ===
         
-        document.getElementById('out-encl').innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : '';
-        document.getElementById('out-copy').innerHTML = payload.copyTo ? `<b>Copy To:</b> ${payload.copyTo}` : '';
+        // 1. Koshish karo dhoondne ki
+        let sigBlock = document.getElementById('sig-block');
+        
+        // 2. Agar HTML me dabba nahi mila, to naya bana do (Crash hone se bacha lega)
+        if (!sigBlock) {
+            sigBlock = document.createElement('div');
+            sigBlock.id = 'sig-block';
+            sigBlock.style.marginTop = '50px';
+            sigBlock.style.textAlign = 'right';
+            sigBlock.style.paddingRight = '20px';
+            sigBlock.innerHTML = `
+                <br>Yours faithfully,<br><br><br>
+                <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
+                <i id="paper-desig" style="font-size: 13px;"></i>
+            `;
+            // Paper ke end me jod do
+            const paper = document.getElementById('a4-paper');
+            if (paper) paper.appendChild(sigBlock);
+        }
+
+        // 3. Ab data bharo (Ab dabba pakka maujood hai)
+        const nameEl = document.getElementById('paper-name') || sigBlock.querySelector('#paper-name');
+        const desigEl = document.getElementById('paper-desig') || sigBlock.querySelector('#paper-desig');
+
+        if (nameEl) {
+            // Agar sender ka naam hai to wo, nahi to default
+            nameEl.innerText = (sender && sender.trim() !== "") ? sender : "AUTHORIZED SIGNATORY";
+        }
+        
+        if (desigEl) {
+            desigEl.innerText = payload.designation || "";
+        }
+
+        // 4. Finally, dabbe ko dikha do
+        if (sigBlock) sigBlock.style.display = 'block';
 
     } catch (e) {
         alert("Server Error: " + e.message);
-        loader.style.display = 'none';
+        const loader = document.getElementById('loader');
+        if (loader) loader.style.display = 'none';
     }
 }
 
@@ -770,17 +1102,57 @@ async function generateLetter() {
         }
 
         function restoreLetter(item) {
-            document.getElementById('out-no').innerText = "No: " + item.letter_no;
-            document.getElementById('out-date').innerText = "Date: " + item.date;
-            document.getElementById('letter-body').innerHTML = item.content.replace(/\n/g, '<br>');
-            document.getElementById('paper-name').innerText = item.sender;
-            document.getElementById('paper-desig').innerText = item.designation;
-            document.getElementById('sig-block').style.display = 'block';
+            // 1. Update No & Date (Safe Mode)
+    const noEl = document.getElementById('out-no');
+    if (noEl) noEl.innerText = "No: " + (item.letter_no || "");
 
-            const extra = document.getElementById('extras-block');
-            extra.style.display = (item.enclosures || item.copy_to) ? 'block' : 'none';
-            document.getElementById('out-encl').innerHTML = item.enclosures ? `<b>Encl:</b> ${item.enclosures}` : '';
-            document.getElementById('out-copy').innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : '';
+    const dateEl = document.getElementById('out-date');
+    if (dateEl) dateEl.innerText = "Date: " + (item.date || "");
+
+    // 2. Body Update (Safe Mode)
+    const bodyEl = document.getElementById('letter-body');
+    if (bodyEl) bodyEl.innerHTML = item.content.replace(/\n/g, '<br>');
+
+    // 3. Extras (Safe Mode - Enclosures & CopyTo)
+    const enclEl = document.getElementById('out-encl');
+    if (enclEl) enclEl.innerHTML = item.enclosures ? `<b>Encl:</b> ${item.enclosures}` : "";
+
+    const copyEl = document.getElementById('out-copy');
+    if (copyEl) copyEl.innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : "";
+    
+    const extrasBlock = document.getElementById('extras-block');
+    if (extrasBlock) {
+         extrasBlock.style.display = (item.enclosures || item.copy_to) ? 'block' : 'none';
+    }
+
+    // === 3. SIGNATURE BLOCK (RESTORE AUTO-REPAIR) ===
+    let sigBlock = document.getElementById('sig-block');
+
+    // Agar history kholte waqt dabba gayab ho, to banao
+    if (!sigBlock) {
+        sigBlock = document.createElement('div');
+        sigBlock.id = 'sig-block';
+        sigBlock.style.marginTop = '50px';
+        sigBlock.style.textAlign = 'right';
+        sigBlock.style.paddingRight = '20px';
+        sigBlock.innerHTML = `
+            <br>Yours faithfully,<br><br><br>
+            <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
+            <i id="paper-desig" style="font-size: 13px;"></i>
+        `;
+        const paper = document.getElementById('a4-paper');
+        if (paper) paper.appendChild(sigBlock);
+    }
+
+    // Data Bharo
+    const nameEl = document.getElementById('paper-name') || sigBlock.querySelector('#paper-name');
+    const desigEl = document.getElementById('paper-desig') || sigBlock.querySelector('#paper-desig');
+
+    if (nameEl) nameEl.innerText = item.sender || "AUTHORIZED SIGNATORY";
+    if (desigEl) desigEl.innerText = item.designation || "";
+
+    // Dikha do
+    if (sigBlock) sigBlock.style.display = 'block';
             
             alert("Letter Restored from History!");
         }
@@ -963,6 +1335,21 @@ async function handleVoiceInput(spokenText) {
         alert("Box nahi mila! ID check karein.");
     }
 }
+// === WORD TOOLBAR LOGIC ===
+function formatDoc(cmd, value = null) {
+    if(value) {
+        document.execCommand(cmd, false, value);
+    } else {
+        document.execCommand(cmd);
+    }
+    // Focus wapas paper par laye
+    document.getElementById('letter-body').focus();
+}
+
+// === FIX FOR PRINT (Taaki edited text print ho) ===
+// Aapke purane 'printLetter' function ko chhedne ki jarurat nahi hai,
+// Kyunki wo 'innerHTML' utha raha hai, jo ab edit ho chuka hoga.
+// Sab sahi chalega! ✅
 
 </script>
 </body>
