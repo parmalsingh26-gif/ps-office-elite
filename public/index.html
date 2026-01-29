@@ -7,6 +7,9 @@
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
     <style>
         /* =========================================
            1. CORE VARIABLES & THEME
@@ -641,6 +644,14 @@ function toggleManualInput() {
                 
                 <input id="subject" placeholder="Subject">
                 <input id="reference" placeholder="Reference (Optional)">
+                <div style="margin-bottom: 10px; display: flex; gap: 10px;">
+                            <button class="btn-small" style="background: #7c3aed; color: white; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold;" onclick="document.getElementById('scanInput').click()">
+                                <i class="fas fa-camera"></i> SCAN LETTER & OPTIONS
+                            </button>
+                            <input type="file" id="scanInput" style="display: none" accept="image/*,application/pdf" onchange="scanLetter(this)">
+                        </div>
+                        ```
+
                 <textarea id="roughPoints" rows="5" placeholder="Points for the letter..."></textarea>
                 
                 <span class="label-head">4. Attachments</span>
@@ -1245,14 +1256,30 @@ async function generateLetter() {
             });
         }
 
-        function downloadPDF() {
-            const el = document.getElementById('a4-paper');
-            html2pdf().set({ 
-                margin:0, filename:'Letter.pdf', 
-                html2canvas:{scale:2}, jsPDF:{format:'a4'}, 
-                pagebreak:{mode:['css','legacy']} 
-            }).from(el).save();
-        }
+        // === DOWNLOAD PDF (HINDI FIX) ===
+    function downloadPDF() {
+        const element = document.getElementById('a4-paper');
+        const letterBody = document.getElementById('letter-body');
+
+        // 1. Hindi Fix: Editing temporarily band karo
+        if (letterBody) letterBody.setAttribute('contenteditable', 'false');
+
+        // 2. PDF Banao
+        const opt = {
+            margin:       0,
+            filename:     'OFFICIAL_LETTER.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            // 3. Wapas Editing chalu karo
+            if (letterBody) letterBody.setAttribute('contenteditable', 'true');
+        }).catch(err => {
+            if (letterBody) letterBody.setAttribute('contenteditable', 'true');
+        });
+    }
 
         function downloadWord() {
             const c = document.getElementById("a4-paper").innerHTML;
@@ -1351,6 +1378,157 @@ function formatDoc(cmd, value = null) {
 // Kyunki wo 'innerHTML' utha raha hai, jo ab edit ho chuka hoga.
 // Sab sahi chalega! ✅
 
+// ==========================================
+    // 8. SMART SCAN SYSTEM (IMAGE + PDF SUPPORT)
+    // ==========================================
+
+    let globalScannedText = ""; // Data store karne ke liye
+
+    // Function 1: Image ya PDF ko Scan karna
+    async function scanLetter(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        // Loader Dikhao
+        const loader = document.getElementById('loader');
+        const typingText = document.querySelector('.typing-text');
+        
+        if(loader) loader.style.display = 'block';
+        if(typingText) typingText.innerText = "READING DOCUMENT (PDF/IMG)...";
+
+        try {
+            let imageToScan = file;
+
+            // --- PDF HANDLING START ---
+            // Agar file PDF hai, to uska pehla page image banao
+            if (file.type === 'application/pdf') {
+                if(typingText) typingText.innerText = "CONVERTING PDF TO IMAGE...";
+                
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                const page = await pdf.getPage(1); // Sirf Pehla Page Padhenge
+                
+                const viewport = page.getViewport({ scale: 2.0 }); // High Quality
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({ canvasContext: context, viewport: viewport }).promise;
+                imageToScan = canvas.toDataURL('image/png'); // Ab ye Image ban gayi
+            }
+            // --- PDF HANDLING END ---
+
+            if(typingText) typingText.innerText = "EXTRACTING TEXT... PLEASE WAIT";
+
+            // Tesseract OCR Engine Start
+            const worker = await Tesseract.createWorker('eng');
+            const ret = await worker.recognize(imageToScan);
+            
+            // Text nikal kar variable me rakho
+            globalScannedText = ret.data.text;
+            
+            await worker.terminate();
+
+            // Loader Hatao
+            if(loader) loader.style.display = 'none';
+            if(typingText) typingText.innerText = "PARMAL SINGH GURJAR IS WRITING...";
+
+            // Popup Menu Kholo
+            const menu = document.getElementById('scan-menu');
+            if(menu) menu.style.display = 'flex';
+
+        } catch (e) {
+            if(loader) loader.style.display = 'none';
+            if(typingText) typingText.innerText = "PARMAL SINGH GURJAR IS WRITING...";
+            alert("Scan Error: " + e.message);
+            console.error(e);
+        }
+    }
+    // Function 2: User Action Apply karna
+    function applyScanAction(action) {
+        const roughBox = document.getElementById('roughPoints');
+        const menu = document.getElementById('scan-menu');
+        let prompt = "";
+
+        if (!roughBox) return;
+
+        // AI ke liye instructions set karna
+        if (action === 'reply') {
+            prompt = `I received this letter:\n----------------\n"${globalScannedText}"\n----------------\n\nTASK: Please write a formal and professional Reply to the above letter. Accept the request if valid, and maintain a polite official tone.`;
+        } 
+        else if (action === 'copy') {
+            prompt = `Source Document Text:\n----------------\n"${globalScannedText}"\n----------------\n\nTASK: Please re-type this letter EXACTLY AS IT IS (Same to Same). Correct any small spelling errors from the scan, but keep the content 100% identical.`;
+        } 
+        else if (action === 'custom') {
+            const customInstruction = document.getElementById('customScanInput').value;
+            if (!customInstruction) {
+                alert("Please write what you want to do.");
+                return;
+            }
+            prompt = `Source Text:\n"${globalScannedText}"\n\nTASK: ${customInstruction}`;
+        }
+
+        // 1. Text box me likho
+        roughBox.value = prompt;
+
+        // 2. Menu band karo
+        if(menu) menu.style.display = 'none';
+        
+        // 3. User ko batao
+        alert("✅ Scan Successful! \nInstruction sent to AI box.\n\nNow click the 'GENERATE' button.");
+    }
+
+    // Function 3: Menu Close karna
+    function closeScanMenu() {
+        const menu = document.getElementById('scan-menu');
+        if(menu) menu.style.display = 'none';
+        // Input reset
+        document.getElementById('scanInput').value = ''; 
+    }
+
 </script>
+<div id="scan-menu" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+    <div style="background: white; padding: 30px; border-radius: 20px; width: 90%; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2);">
+        
+        <div style="background: #f3f4f6; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto;">
+            <i class="fas fa-magic" style="font-size: 24px; color: #7c3aed;"></i>
+        </div>
+
+        <h3 style="margin: 0; color: #1f2937; font-size: 20px;">Scan Complete!</h3>
+        <p style="color: #6b7280; font-size: 14px; margin-top: 5px; margin-bottom: 25px;">I have read the document. Select an action:</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            
+            <button onclick="applyScanAction('reply')" style="padding: 15px; border: 1px solid #e0e7ff; background: #eef2ff; color: #4f46e5; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; display: flex; align-items: center; transition: all 0.2s;">
+                <div style="background: #4f46e5; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px;">
+                    <i class="fas fa-reply" style="color: white; font-size: 14px;"></i>
+                </div>
+                <div>
+                    <div style="font-size: 14px;">Auto-Reply</div>
+                    <div style="font-size: 11px; color: #6366f1; font-weight: normal;">AI will write a formal reply</div>
+                </div>
+            </button>
+
+            <button onclick="applyScanAction('copy')" style="padding: 15px; border: 1px solid #dcfce7; background: #f0fdf4; color: #16a34a; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; display: flex; align-items: center; transition: all 0.2s;">
+                 <div style="background: #16a34a; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px;">
+                    <i class="fas fa-file-alt" style="color: white; font-size: 14px;"></i>
+                </div>
+                <div>
+                    <div style="font-size: 14px;">Type Same-to-Same</div>
+                    <div style="font-size: 11px; color: #22c55e; font-weight: normal;">Exact copy of the letter</div>
+                </div>
+            </button>
+
+            <div style="text-align: left; background: #f9fafb; padding: 10px; border-radius: 12px; border: 1px solid #e5e7eb;">
+                <input type="text" id="customScanInput" placeholder="Ex: Translate to Hindi..." style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; outline: none;">
+                <button onclick="applyScanAction('custom')" style="width: 100%; margin-top: 8px; padding: 10px; background: #1f2937; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;">Go</button>
+            </div>
+
+        </div>
+
+        <button onclick="closeScanMenu()" style="margin-top: 20px; background: transparent; border: none; color: #9ca3af; cursor: pointer; font-size: 13px; text-decoration: underline;">Close / Cancel</button>
+    </div>
+</div>
 </body>
 </html> 
