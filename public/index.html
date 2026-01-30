@@ -631,6 +631,11 @@ function toggleManualInput() {
                 <input id="letterDate" type="date" title="Leave empty for Today's Date">
 
                 <span class="label-head">3. Letter Content (Voice Enabled)</span>
+                <div style="text-align: right; margin-top: -20px; margin-bottom: 10px;">
+    <button type="button" onclick="swapSenderReceiver()" style="background: #f59e0b; color: white; border:none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold;">
+        <i class="fas fa-exchange-alt"></i> Swap To/From
+    </button>
+        </div>
                 <div style="display:flex; gap:5px;">
                     <input id="senderName" placeholder="Sender Name">
                     <select id="sigSelect" style="width:50px;" onchange="applySignature()">
@@ -711,6 +716,10 @@ function toggleManualInput() {
     <button class="tool-btn-adv" onclick="formatDoc('italic')" title="Italic"><i>I</i></button>
     <button class="tool-btn-adv" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
     <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
+
+    <button class="tool-btn-adv" onclick="changeFontSize(1)" title="Increase Size"><i class="fas fa-plus"></i></button>
+    <button class="tool-btn-adv" onclick="changeFontSize(-1)" title="Decrease Size"><i class="fas fa-minus"></i></button>
+    <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
     
     <button class="tool-btn-adv" onclick="formatDoc('justifyLeft')"><i class="fas fa-align-left"></i></button>
     <button class="tool-btn-adv" onclick="formatDoc('justifyCenter')"><i class="fas fa-align-center"></i></button>
@@ -730,7 +739,7 @@ function toggleManualInput() {
                         <h3 id="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
                     </div>
 
-                <div contenteditable="false" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
+                <div contenteditable="true" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
                     <span id="out-no">No: E/632/GEN/../..</span>
                     <span id="out-date">Date: --/--/----</span>
                 </div> <div id="letter-body" contenteditable="true" ...>
@@ -747,7 +756,6 @@ function toggleManualInput() {
                         <div id="out-copy"></div>
                     </div>
                         <div id="sig-block" style="margin-top: 50px; text-align: right; display: none; padding-right: 20px;">
-                            <br>Yours faithfully,<br><br><br>
                             <b id="paper-name" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
                             <i id="paper-desig" style="font-size: 13px;"></i>
                         </div>
@@ -1045,7 +1053,7 @@ async function generateLetter() {
             sigBlock.style.textAlign = 'right';
             sigBlock.style.paddingRight = '20px';
             sigBlock.innerHTML = `
-                <br>Yours faithfully,<br><br><br>
+                
                 <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
                 <i id="paper-desig" style="font-size: 13px;"></i>
             `;
@@ -1446,37 +1454,75 @@ function formatDoc(cmd, value = null) {
         }
     }
     // Function 2: User Action Apply karna
+    // ==========================================
+    //  NEW UPDATED FEATURES (Font, Swap, Scan)
+    // ==========================================
+
+    // 1. FONT SIZE CONTROL (+ / -)
+    let currentFontSize = 11;
+    function changeFontSize(amount) {
+        const body = document.getElementById('letter-body');
+        if(!body) return;
+        currentFontSize += amount;
+        // Limit (8pt se 24pt tak)
+        if (currentFontSize < 8) currentFontSize = 8;
+        if (currentFontSize > 24) currentFontSize = 24;
+        body.style.fontSize = currentFontSize + 'pt';
+    }
+
+    // 2. SWAP BUTTON (Sender <-> Receiver)
+    function swapSenderReceiver() {
+        const sName = document.getElementById('senderName').value;
+        const rName = document.getElementById('receiverName').value;
+
+        // Adla-badli (Swap)
+        document.getElementById('senderName').value = rName;
+        document.getElementById('receiverName').value = sName;
+        
+        alert("🔄 Sender & Receiver Names Swapped!");
+    }
+
+    // 3. SMART SCAN ACTION (With Page Count Logic)
     function applyScanAction(action) {
         const roughBox = document.getElementById('roughPoints');
         const menu = document.getElementById('scan-menu');
-        let prompt = "";
+        
+        // Page Check (Smart Default: 1)
+        const pageInput = document.getElementById('targetPages');
+        let pages = "1";
+        if (pageInput && pageInput.value) pages = pageInput.value;
 
         if (!roughBox) return;
 
-        // AI ke liye instructions set karna
-        if (action === 'reply') {
-            prompt = `I received this letter:\n----------------\n"${globalScannedText}"\n----------------\n\nTASK: Please write a formal and professional Reply to the above letter. Accept the request if valid, and maintain a polite official tone.`;
-        } 
-        else if (action === 'copy') {
-            prompt = `Source Document Text:\n----------------\n"${globalScannedText}"\n----------------\n\nTASK: Please re-type this letter EXACTLY AS IT IS (Same to Same). Correct any small spelling errors from the scan, but keep the content 100% identical.`;
-        } 
-        else if (action === 'custom') {
-            const customInstruction = document.getElementById('customScanInput').value;
-            if (!customInstruction) {
-                alert("Please write what you want to do.");
-                return;
-            }
-            prompt = `Source Text:\n"${globalScannedText}"\n\nTASK: ${customInstruction}`;
+        let lengthInst = "";
+        // AI Logic:
+        if (pages == "1") {
+            lengthInst = "Keep the response standard professional length (approx 1 page).";
+        } else {
+            lengthInst = `IMPORTANT: Write a LONG, DETAILED response to fill approx ${pages} PAGES. Elaborate every point deeply.`;
         }
 
-        // 1. Text box me likho
-        roughBox.value = prompt;
+        let prompt = "";
+        // Action Logic
+        if (action === 'reply') {
+            prompt = `I received this letter:\n------\n"${globalScannedText}"\n------\n\nTASK: Write a formal Reply. ${lengthInst}`;
+        } 
+        else if (action === 'copy') {
+            prompt = `Source Text:\n------\n"${globalScannedText}"\n------\n\nTASK: Re-type this exactly same-to-same. Correct minor typos only.`;
+        } 
+        else if (action === 'custom') {
+            const cust = document.getElementById('customScanInput').value;
+            prompt = `Source: "${globalScannedText}"\n\nTASK: ${cust}. ${lengthInst}`;
+        }
 
-        // 2. Menu band karo
+        // Output to Box
+        roughBox.value = prompt;
+        
+        // Menu Hide
         if(menu) menu.style.display = 'none';
         
-        // 3. User ko batao
-        alert("✅ Scan Successful! \nInstruction sent to AI box.\n\nNow click the 'GENERATE' button.");
+        // Success Message
+        alert(`✅ Action Set! (Target: ${pages} Pages)\nClick 'GENERATE' button now.`);
     }
 
     // Function 3: Menu Close karna
@@ -1496,6 +1542,10 @@ function formatDoc(cmd, value = null) {
         </div>
 
         <h3 style="margin: 0; color: #1f2937; font-size: 20px;">Scan Complete!</h3>
+        <div style="margin: 10px 0; background: #f0fdf4; padding: 8px; border-radius: 8px; display: inline-block;">
+    <label style="font-size: 12px; font-weight: bold; color: #166534;">Target Pages:</label>
+    <input type="number" id="targetPages" value="1" min="1" max="5" style="width: 50px; padding: 4px; border: 1px solid #ccc; text-align: center; border-radius: 4px;">
+</div>
         <p style="color: #6b7280; font-size: 14px; margin-top: 5px; margin-bottom: 25px;">I have read the document. Select an action:</p>
         
         <div style="display: flex; flex-direction: column; gap: 12px;">
