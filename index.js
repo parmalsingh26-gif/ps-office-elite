@@ -2,10 +2,136 @@ require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
+const admin = require("firebase-admin");
+const serviceAccount = require("./serviceAccountKey.json");
+const User = require('./models/User');
+const Letter = require('./models/Letter');
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+console.log("🔥 Firebase Admin Connected");
+const mongoose = require('mongoose');
+
+// MongoDB Connect (New Code)
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log("✅ MongoDB Atlas Connected"))
+  .catch((err) => console.log("❌ MongoDB Error:", err));
 const app = express();
 
 app.use(express.json());
 app.use(express.static('public'));
+// ==========================================
+// 🚀 SMART LOGIN API (Google + Email + Mobile)
+// ==========================================
+app.post('/api/login', async (req, res) => {
+    // Frontend se ab hume mobile aur type bhi milega
+    const { token, email, name, photo, mobile, type, uid } = req.body;
+
+    try {
+        let userEmail = email;
+        let userName = name;
+        let userPhoto = photo;
+        let googleId = uid;
+
+        // CASE 1: Agar Google Login hai to Token verify karo
+        if (type === 'google' && token) {
+            const decodedToken = await admin.auth().verifyIdToken(token);
+            userEmail = decodedToken.email;
+            userName = decodedToken.name;
+            userPhoto = decodedToken.picture;
+            googleId = decodedToken.uid;
+        }
+
+        // 2. Database me check karo User pehle se hai kya?
+        let user = await User.findOne({ email: userEmail });
+
+        if (!user) {
+            // 🆕 Naya User Banao (Mobile number ke sath)
+            user = new User({ 
+                name: userName, 
+                email: userEmail, 
+                photo: userPhoto, 
+                googleId: googleId,
+                mobile: mobile || "", // Mobile number save karega
+                role: 'user'          // Default role 'user' rahega
+            });
+            await user.save();
+            console.log("🆕 New User Created:", userName);
+        } else {
+            // Purana user hai, par agar mobile number abhi mila hai to update karo
+            if (mobile && !user.mobile) {
+                user.mobile = mobile;
+                await user.save();
+            }
+            console.log("👤 User Logged In:", userName);
+        }
+
+        // User ka data wapas frontend ko bhejo
+        res.json({ success: true, user });
+
+    } catch (error) {
+        console.error("Login Error:", error);
+        res.status(401).json({ success: false, message: "Login Failed" });
+    }
+});
+// ==========================================
+// 🔒 SECURE ADMIN LOGIN (Hidden from Public)
+// ==========================================
+// --- ADMIN STATS ROUTE (Real Database Connected) ---
+app.get('/api/admin/stats', async (req, res) => {
+    try {
+        // 1. Users gino
+        const userCount = await User.countDocuments();
+
+        // 2. Letters gino (Try-Catch taaki error na aaye)
+        let letterCount = 0;
+        try {
+            letterCount = await Letter.countDocuments();
+        } catch (err) {
+            console.log("Letter counting error:", err.message);
+        }
+        
+        // 3. Jawab bhejo
+        res.json({ success: true, userCount: userCount, letterCount: letterCount }); 
+    } catch (e) {
+        console.error("Stats Error:", e);
+        res.json({ success: false, userCount: 0, letterCount: 0 });
+    }
+});
+// --- ADMIN: GET USER LIST (Naya Code) ---
+app.get('/api/admin/users', async (req, res) => {
+    try {
+        // Database se users ki list mangwana
+        const users = await User.find({}, 'name email mobile photo role createdAt');
+        res.json({ success: true, users: users });
+    } catch (e) {
+        console.error(e);
+        res.json({ success: false, message: "Error fetching users" });
+    }
+});
+app.post('/api/admin-login', (req, res) => {
+    const { username, password } = req.body;
+
+    // 1. यहाँ अपना पासवर्ड सेट करें
+    const SECURE_USER = "admin"; 
+    const SECURE_PASS = "Nyay@2026#Boss"; // <--- यह पासवर्ड HTML में नहीं दिखेगा
+
+    // 2. चेक करें
+    if (username === SECURE_USER && password === SECURE_PASS) {
+        const adminUser = { 
+            name: "System Admin", 
+            email: "admin@nyaysahayak.com",
+            photo: "https://ui-avatars.com/api/?name=Admin+Boss&background=0D8ABC&color=fff",
+            role: "admin"
+        };
+        console.log("🚨 Admin Login Access Granted!");
+        res.json({ success: true, user: adminUser });
+    } else {
+        console.log("❌ Failed Admin Attempt:", username);
+        res.status(401).json({ success: false, message: "Invalid Access Credentials" });
+    }
+});
 
 // ========================================================
 // 1. DATABASE CONNECTION & SETUP
@@ -135,66 +261,105 @@ app.get('/api/signature/list', (req, res) => {
 // 4. GENERATE LETTER (AI + Auto Numbering)
 // ========================================================
 
+// --- 4. GENERATE LETTER (Fixed for MongoDB) ---
 app.post('/api/generate', async (req, res) => {
     try {
-        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, enclosures, copyTo } = req.body;
+        // 1. Data Receive karo
+        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate } = req.body;
 
-        // --- A. Date & Series Logic ---
-        const dateObj = userDate ? new Date(userDate) : new Date(); // Agar user ne date di to wo, nahi to Aaj ki
+        // 2. Date & Series Logic
+        const dateObj = userDate ? new Date(userDate) : new Date();
         const yy = dateObj.getFullYear().toString().slice(-2);
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
         const formattedDate = dateObj.toLocaleDateString('en-IN'); // DD/MM/YYYY
 
-        // Check DB for next serial number
-        const countQuery = `SELECT COUNT(*) as count FROM letters WHERE folder = ? AND letter_no LIKE ?`;
-        const pattern = `%/${yy}/${mm}/%`; 
-
-        db.get(countQuery, [folder, pattern], async (err, row) => {
-            if (err) return res.status(500).json({ result: "DB Error during numbering" });
-
-            let srNo = String(row.count + 1).padStart(2, '0');
-            
-            // Format: E/632/GEN/26/01/01
-            const autoLetterNo = `E/${shopCode}/${folder}/${yy}/${mm}/${srNo}`;
-
-            // --- B. AI Generation (Gemini) ---
-            const promptText = `
-                ACT AS: Senior Private Secretary (Indian Railways Style).
-                TASK: Draft a strictly formal letter body.
-                
-                INPUT DATA:
-                - TO: ${receiverName}, ${receiverAddress}
-                - SUBJECT: ${subject}
-                - REFERENCE: ${reference || "N/A"}
-                - POINTS: ${roughPoints}
-
-                GUIDELINES:
-                1. Start directly with "To,".
-                2. Subject should be BOLD (<b>...</b>).
-                3. If reference exists, put it below subject.
-                4. Tone: Professional, authoritative, concise.
-                5. End with "Yours faithfully," ONLY.
-                6. Do NOT include placeholders like [Date] or [Signature], system adds them.
-            `;
-
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
-            const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-            const aiText = aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            const cleanText = aiText ? aiText.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') : "AI Error. Please retry.";
-
-            // --- C. Save to Database ---
-            const insert = `INSERT INTO letters (user_id, folder, letter_no, date, receiver, subject, content, sender, designation, enclosures, copy_to, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Draft')`;
-            
-            db.run(insert, [userId, folder, autoLetterNo, formattedDate, receiverName, subject, cleanText, senderName, designation, enclosures, copyTo], function(err) {
-                if(err) console.error("Save Error:", err.message);
-                
-                // Return Data to Frontend
-                res.json({ result: cleanText, letterNo: autoLetterNo, letterDate: formattedDate });
-            });
+        // 3. Serial Number Generate karo (MongoDB se ginti karke)
+        // Hum check karenge ki is folder me is mahine kitne letter bane hain
+        const pattern = `/${yy}/${mm}/`;
+        
+        const count = await Letter.countDocuments({ 
+            folder: folder, 
+            letter_no: { $regex: pattern } 
         });
 
+        const srNo = String(count + 1).padStart(2, '0');
+        
+        // Format: E/632/GEN/26/01/01
+        const autoLetterNo = `E/${shopCode}/${folder}/${yy}/${mm}/${srNo}`;
+
+        // 4. AI Generation (Gemini)
+        const promptText = `
+            ACT AS: Senior Private Secretary (Indian Railways Style).
+            TASK: Draft a strictly formal letter body.
+            
+            INPUT DATA:
+            - TO: ${receiverName}, ${receiverAddress}
+            - SUBJECT: ${subject}
+            - REFERENCE: ${reference || "N/A"}
+            - POINTS: ${roughPoints}
+
+            GUIDELINES:
+            1. Start directly with "To,",
+            2. Subject should be BOLD (<b>...</b>).
+            3. If reference exists, put it below subject.
+            4. Tone: Professional, authoritative, concise.
+            5. End with "Yours faithfully," ONLY.
+            6. Do NOT include placeholders like [Date] or [Signature], system adds them.
+        `;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
+        const aiText = aiRes.data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const cleanText = aiText ? aiText.replace(/\*([^*]+)\*/g, '<b>$1</b>') : "AI Error. Please retry.";
+
+        
+       // --- 5. Save to MongoDB (BRAHMASTRA MODE 🛡️) ---
+        
+        // Step A: ID Dhundo (User ki ya Admin ki)
+        let finalUserId = userId;
+        
+        // Agar userId nahi mili, to Admin dhundo
+        if (!finalUserId) {
+            console.log("⚠️ User ID missing. Finding backup...");
+            const adminUser = await User.findOne();
+            
+            if (adminUser) {
+                finalUserId = adminUser._id;
+                console.log("✅ Backup found: Admin ID used.");
+            } else {
+                // Agar Admin bhi na mile, to ye "Fake ID" use karo (Taki crash na ho)
+                finalUserId = "000000000000000000000000"; 
+                console.log("⚠️ No User found. Using Dummy ID.");
+            }
+        }
+
+        // Step B: Ab Save Karo (Ab ye fail ho hi nahi sakta)
+        const newLetter = new Letter({
+            userId: finalUserId, 
+            
+            folder: folder || "General",
+            letter_no: autoLetterNo,
+            date: formattedDate,
+            receiver: receiverName || "Unknown",
+            
+            // Database ke names
+            topic: subject || "Untitled Draft",
+            finalContent: cleanText || "Error in AI Text",
+            
+            sender: senderName || "System",
+            designation: designation || "Office",
+            enclosures: "Nil",
+            status: "Draft"
+        });
+
+        await newLetter.save(); 
+        console.log("🎉 Letter Saved Successfully!");
+
+        // 6. Frontend ko jawab bhejo
+        res.json({ result: cleanText, letterNo: autoLetterNo, letterDate: formattedDate });
+
     } catch (error) {
-        console.error("Server Error:", error);
+        console.error("Generate Error:", error);
         res.status(500).json({ result: "Server Error" });
     }
 });
@@ -203,32 +368,39 @@ app.post('/api/generate', async (req, res) => {
 // ========================================================
 // 5. HISTORY & STATUS API
 // ========================================================
-
-app.post('/api/history', (req, res) => {
+// --- 5. HISTORY API (Final Secure Version 🔒) ---
+app.post('/api/history', async (req, res) => {
     const { userId, role } = req.body;
-    let query = "";
-    let params = [];
 
-    if (role === 'admin') {
-        // ADMIN: Sabka data dikhega + Username bhi dikhega
-        query = `SELECT letters.*, users.username as creator FROM letters LEFT JOIN users ON letters.user_id = users.id ORDER BY letters.id DESC`;
-    } else {
-        // USER: Sirf apna data
-        query = `SELECT * FROM letters WHERE user_id = ? ORDER BY id DESC`;
-        params = [userId];
+    try {
+        let letters;
+
+        // SCENARIO 1: ADMIN (Sabka Data)
+        if (role === 'admin') {
+            console.log("🛡️ Admin viewing ALL history");
+            letters = await Letter.find().sort({ createdAt: -1 });
+        } 
+        
+        // SCENARIO 2: NORMAL USER (Sirf Khud Ka Data)
+        // Check karenge ki userId asli hai (null nahi hai)
+        else if (userId && userId !== 'null' && userId !== 'undefined') {
+            console.log(`👤 User viewing OWN history: ${userId}`);
+            letters = await Letter.find({ userId: userId }).sort({ createdAt: -1 });
+        }
+        
+        // SCENARIO 3: LOGOUT/ERROR (Kuch mat dikhao)
+        // Agar userId nahi mili, to security ke liye list khali rakho
+        else {
+            console.log("⚠️ No ID found. Showing Empty List for security.");
+            letters = []; 
+        }
+        
+        res.json(letters); 
+
+    } catch (e) {
+        console.error("History Error:", e);
+        res.json([]); 
     }
-
-    db.all(query, params, (err, rows) => {
-        if(err) return res.status(500).json([]);
-        res.json(rows || []);
-    });
-});
-
-app.post('/api/status', (req, res) => {
-    const { id, status } = req.body;
-    db.run(`UPDATE letters SET status = ? WHERE id = ?`, [status, id], (err) => {
-        res.json({success: !err});
-    });
 });
 
 

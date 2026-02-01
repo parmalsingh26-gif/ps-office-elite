@@ -16,3 +16,5 @@ psg_office.db
 test.js
 check-model.js
 check-1.5.js
+
+serviceAccountKey.json

@@ -11,6 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
     <style>
+        
         /* =========================================
            1. CORE VARIABLES & THEME
            ========================================= */
@@ -480,47 +481,79 @@ select.login-input option {
     </style>
 </head>
 <body>
+    <div id="google-profile" style="position: fixed; top: 10px; right: 10px; z-index: 99999; background: white; padding: 6px 12px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; font-family: sans-serif;">
 
-  <div id="login-screen">
-    <div class="login-card">
-        
-        <div style="width: 64px; height: 64px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
-            <i class="fas fa-train" style="font-size: 28px; color: #2563eb;"></i>
+        <img id="g-photo" src="" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+        <div style="display: flex; flex-direction: column; line-height: 1.1;">
+            <span id="g-name" style="font-weight: bold; font-size: 13px; color: #333;">Loading...</span>
+            <span style="font-size: 10px; color: green;">● Verified</span>
         </div>
-
-        <h2 style="color: #1e293b; margin: 0 0 5px 0; font-family: 'Playfair Display', serif; font-size: 24px;">Railway Office System</h2>
-        <p style="color: #64748b; font-size: 12px; margin-bottom: 30px; letter-spacing: 0.5px;">PSG ULTIMATE OFFICE AUTOMATION</p>
-        
-        <div style="text-align: left;">
-            <label style="font-size: 13px; color: #475569; font-weight: 500; margin-bottom: 6px; display: block;">Username</label>
-            <input type="text" id="user_id" class="login-input" placeholder="admin">
-            
-            <label style="font-size: 13px; color: #475569; font-weight: 500; margin-bottom: 6px; display: block;">Password</label>
-            <input type="password" id="user_pass" class="login-input" placeholder="••••••••">
-        </div>
-
-        <button class="btn-login" onclick="startLogin()">Secure Access</button>
-        <p style="margin-top: 25px; font-size: 11px; color: #94a3b8;">GOVERNMENT OF INDIA</p>
+        <button onclick="googleLogout()" style="background: #ffebee; color: #d32f2f; border: none; padding: 5px 10px; border-radius: 15px; cursor: pointer; font-size: 11px; font-weight: bold; margin-left: 5px;">
+            EXIT
+        </button>
     </div>
-</div>
-<script>
-    function startLogin() {
-        // 1. वैल्यू उठाओ
-        const u = document.getElementById('user_id').value;
-        const p = document.getElementById('user_pass').value;
 
-        // 2. चेक करो
-        if (u === "admin" && p === "admin123") {
-            // स्क्रीन हटाओ
-            document.getElementById('login-screen').style.display = 'none';
-            // आवाज़
-            const msg = new SpeechSynthesisUtterance("Welcome Parmal Sir");
-            window.speechSynthesis.speak(msg);
-        } else {
-            alert("❌ गलत पासवर्ड! (Username: admin / Pass: admin123)");
-        }
-    }
-</script>
+  <div id="login-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 10000;">
+        
+        <button onclick="openAdminPanel()" style="position: absolute; top: 20px; left: 20px; background: #b91c1c; color: white; border: 2px solid white; padding: 8px 15px; border-radius: 50px; font-size: 12px; cursor: pointer; z-index: 20000; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
+    <i class="fas fa-user-shield"></i> ADMIN LOGIN
+</button>
+
+        <div class="login-card" style="width: 380px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+            
+            <div style="width: 64px; height: 64px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
+                <i class="fas fa-train" style="font-size: 28px; color: #2563eb;"></i>
+            </div>
+
+            <h2 style="color: #1e293b; margin: 0 0 5px 0; font-family: 'Playfair Display', serif; font-size: 24px; text-align: center;">Railway Office System</h2>
+            <p style="color: #64748b; font-size: 12px; margin-bottom: 25px; text-align: center;">PSG ULTIMATE OFFICE AUTOMATION</p>
+
+            <div style="display: flex; background: #f1f5f9; padding: 4px; border-radius: 8px; margin-bottom: 20px;">
+                <div id="tab-login" onclick="switchAuthTab('login')" style="flex: 1; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 6px; background: white; color: #0f172a; transition: 0.3s;">Login</div>
+                <div id="tab-signup" onclick="switchAuthTab('signup')" style="flex: 1; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 6px; color: #64748b; transition: 0.3s;">Create Account</div>
+            </div>
+
+            <div id="form-login">
+                <button id="google-btn-main" style="width: 100%; padding: 12px; border: 1px solid #ddd; background: white; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px;">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width: 18px;">
+                    <span style="font-weight: 500; color: #3c4043;">Continue with Google</span>
+                </button>
+
+                <div style="position: relative; text-align: center; margin: 20px 0;">
+                    <div style="height: 1px; background: #e2e8f0;"></div>
+                    <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: white; padding: 0 10px; color: #94a3b8; font-size: 11px;">OR EMAIL</span>
+                </div>
+
+                <input type="email" id="login_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="password" id="login_pass" class="login-input" placeholder="Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <button class="btn-login" onclick="emailLogin(this)" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+    Login Securely
+</button>
+            </div>
+
+            <div id="form-signup" style="display: none;">
+                <input type="text" id="reg_name" class="login-input" placeholder="Full Name" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="text" id="reg_mobile" class="login-input" placeholder="Mobile Number (+91)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="email" id="reg_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="password" id="reg_pass" class="login-input" placeholder="Create Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <button class="btn-login" onclick="createAccount()" style="width: 100%; padding: 10px; background: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer;">Create New Account</button>
+            </div>
+
+            <p id="login-status" style="margin-top: 15px; font-size: 12px; color: #ef4444; min-height: 18px; text-align: center;"></p>
+        </div>
+    </div>
+
+    <div id="admin-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 30000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 30px; border-radius: 12px; width: 320px; text-align: center; position: relative;">
+            <span onclick="closeAdminPanel()" style="position: absolute; top: 10px; right: 15px; cursor: pointer; font-size: 20px; color: #999;">&times;</span>
+            <h3 style="margin-top: 0; color: #b91c1c;">🛡️ Admin Access</h3>
+            <input type="text" id="admin_id" class="login-input" placeholder="Admin Username" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <input type="password" id="admin_pass" class="login-input" placeholder="Secret Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <button class="btn-login" onclick="adminLoginFunc()" style="width: 100%; padding: 10px; background: #b91c1c; color: white; border: none; border-radius: 6px; cursor: pointer;">Unlock System</button>
+            <p id="admin-status" style="margin-top: 10px; font-size: 12px; color: red;"></p>
+        </div>
+    </div>
+
     <div class="voice-container" id="voiceContainer">
         <div class="voice-msg" id="voiceMsg">Listening... Speak now</div>
         <div class="voice-btn" onclick="toggleVoice()">🎤</div>
@@ -543,6 +576,12 @@ select.login-input option {
             <div id="tab-new" class="form-section active">
              
                 <div style="background: #f5f5dc; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #ccc;">
+    <span style="font-size:12px; font-weight:bold; color:#64748b;">Drafting Mode</span>
+    <button onclick="resetLetterForm()" style="background: #10b981; color: white; border: none; padding: 5px 12px; border-radius: 20px; font-size: 11px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <i class="fas fa-plus"></i> New Letter
+    </button>
+</div>
     <span class="label-head" style="margin-top:0;">🤖 AI BRAIN SETTINGS</span>
     
     <div style="margin-top:5px;">
@@ -610,14 +649,21 @@ function toggleManualInput() {
 </div>
 
                 <span class="label-head">1. Branding Setup</span>
-                <label style="font-size:11px;">Header Logo:</label>
-                <input type="file" id="logoInput" accept="image/*" onchange="loadLogo()">
-                
-                <label style="font-size:11px;">Watermark (Image OR Text):</label>
-                <div style="display:flex; gap:5px;">
-                    <input type="file" id="wmImgInput" accept="image/*" onchange="loadWatermarkImg()">
-                    <input id="wmTextInput" placeholder="Text (e.g. URGENT)" oninput="loadWatermarkText()">
-                </div>
+
+<label style="font-size:11px;">Header Logo:</label>
+<div style="display:flex; align-items:center; gap:5px;">
+    <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(); toggleClearBtn('logo')" style="width:100%;">
+    <button id="btn-clear-logo" onclick="clearBranding('logo')" style="display:none; background:none; border:none; color:red; cursor:pointer; font-weight:bold;" title="Remove Logo">❌</button>
+</div>
+
+<label style="font-size:11px;">Watermark (Image OR Text):</label>
+<div style="display:flex; gap:5px; align-items:center;">
+    <input type="file" id="wmImgInput" accept="image/*" onchange="loadWatermarkImg(); toggleClearBtn('wm')" style="width:60%;">
+    
+    <button id="btn-clear-wm" onclick="clearBranding('wm')" style="display:none; background:none; border:none; color:red; cursor:pointer; font-weight:bold;">❌</button>
+    
+    <input id="wmTextInput" placeholder="Text (e.g. URGENT)" oninput="loadWatermarkText()" style="width:40%;">
+</div>
 
                 <span class="label-head">2. Series & Date</span>
                 <div style="display:flex; gap:5px;">
@@ -656,7 +702,12 @@ function toggleManualInput() {
                             <input type="file" id="scanInput" style="display: none" accept="image/*,application/pdf" onchange="scanLetter(this)">
                         </div>
                         ```
-
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; margin-top:10px;">
+    <label style="font-size:12px; font-weight:bold; color:#334155;">Rough Points (Speak or Type):</label>
+    <button onclick="toggleVoice()" style="background:#ef4444; color:white; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; font-size:11px; display:flex; align-items:center; gap:5px; font-weight:bold;">
+        <i class="fas fa-microphone"></i> Speak
+    </button>
+</div>
                 <textarea id="roughPoints" rows="5" placeholder="Points for the letter..."></textarea>
                 
                 <span class="label-head">4. Attachments</span>
@@ -800,32 +851,63 @@ function toggleManualInput() {
             else { document.getElementById('authMsg').innerText = data.error; }
         }
 
-        async function login() {
-            const u = document.getElementById('l_uid').value;
-            const p = document.getElementById('l_pwd').value;
-            
+        // --- FINAL SAFE LOGIN (With 0.5s Animation) ---
+    async function emailLogin(btn) {
+        // 1. VISUALS (Agar button mila to text badlo, nahi mila to koi baat nahi)
+        let originalText = "Login Securely";
+        if (btn) {
+            originalText = btn.innerText;
+            btn.innerHTML = "Verifying... <i class='fa fa-spinner fa-spin'></i>"; 
+            btn.style.opacity = "0.7";
+            btn.disabled = true; 
+        }
+
+        // 2. SPEED CONTROL (Sirf 0.5 Second Ruko - Taki animation dikhe)
+        await new Promise(r => setTimeout(r, 500)); 
+
+        // 3. MAIN LOGIN LOGIC (Ye kabhi nahi rukega)
+        const emailVal = document.getElementById('login_email').value;
+        const passVal = document.getElementById('login_pass').value;
+
+        try {
             const res = await fetch('/api/login', {
-                method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({username:u, password:p})
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: emailVal, password: passVal }) 
             });
+
             const data = await res.json();
-            
-            if(data.success) {
-                CURRENT_USER_ID = data.userId;
-                CURRENT_ROLE = data.role;
-                
-                // Transition UI
+
+            if (res.ok && data.success) {
+                // SUCCESS
+                localStorage.setItem('user', JSON.stringify(data.user));
                 document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('app-screen').style.display = 'flex';
-                document.getElementById('voiceContainer').style.display = 'flex'; // Enable Voice
+                document.getElementById('app-screen').style.display = 'block';
                 
-                // Load Initial Data
-                speak("Welcome Parmal Sir.");
-                loadSignatures();
+                const voiceDiv = document.getElementById('voiceContainer');
+                if(voiceDiv) voiceDiv.style.display = 'flex';
+                if(typeof loadSignatures === 'function') loadSignatures();
             } else {
-                document.getElementById('authMsg').innerText = "❌ Incorrect Credentials";
+                // FAIL
+                document.getElementById('login-status').innerText = "❌ " + (data.error || "Login Failed");
+                // Button Reset
+                if (btn) {
+                    btn.innerHTML = originalText;
+                    btn.style.opacity = "1";
+                    btn.disabled = false;
+                }
+            }
+        } catch (err) {
+            console.error(err);
+            document.getElementById('login-status').innerText = "⚠️ Connection Error";
+            // Button Reset
+            if (btn) {
+                btn.innerHTML = originalText;
+                btn.style.opacity = "1";
+                btn.disabled = false;
             }
         }
+    }
 
         function logout() { location.reload(); }
 
@@ -941,8 +1023,7 @@ async function generateLetter() {
     const sender = document.getElementById('senderName').value;
     if (!sender) return alert("Sender Name Required!");
     
-    const loader = document.getElementById('loader');
-    loader.style.display = 'block';
+    startLoading(); // Premium Animation ON
 
     // 1. नए इनपुट्स से डेटा उठाना
     const org = document.getElementById('orgType').value;
@@ -970,6 +1051,57 @@ async function generateLetter() {
     };
 
     try {
+        // --- FIX: Payload me Asli ID daalo (Direct Storage se) ---
+        const storedUserForGen = localStorage.getItem('user');
+        if (storedUserForGen) {
+            const parsedGenUser = JSON.parse(storedUserForGen);
+            
+            // Payload ke andar zabardasti ID ghusa do
+            payload.userId = parsedGenUser._id; 
+            
+            // Sender ka naam aur post bhi update kar do (Safety ke liye)
+            if (parsedGenUser.name) payload.senderName = parsedGenUser.name;
+            if (parsedGenUser.designation) payload.designation = parsedGenUser.designation;
+            
+            console.log("🚀 Generating Letter for User ID:", payload.userId);
+        }
+        // ---------------------------------------------------------
+        // --- ULTIMATE SCANNER FIX (No IDs needed) ---
+        // 1. Pure Paper ka text read karo (Chahe tags delete ho gaye hon)
+        const paperElement = document.getElementById('a4-paper');
+        const fullText = paperElement ? paperElement.innerText : "";
+        
+        let realLetterNo = "Draft Mode";
+        let realDate = "Date Missing";
+
+        // 2. Jaadu (Regex): Text me se "No:" aur "Date:" dhundho
+        // Pattern: "No:" ke baad jo bhi chipka hua text ho use pakdo
+        const noMatch = fullText.match(/No:\s*([^\s\n]+)/i);
+        if (noMatch && noMatch[1]) {
+            realLetterNo = "No: " + noMatch[1].replace("No:", "").trim(); // Saaf suthra number
+        } else {
+             // Fallback: Agar regex fail ho, to purana ID try karo
+             const oldNoEl = document.getElementById('out-no');
+             if (oldNoEl) realLetterNo = oldNoEl.innerText || oldNoEl.value;
+        }
+
+        const dateMatch = fullText.match(/Date:\s*([^\s\n]+)/i);
+        if (dateMatch && dateMatch[1]) {
+            realDate = dateMatch[1];
+        } else {
+             const oldDateEl = document.getElementById('out-date');
+             if (oldDateEl) realDate = oldDateEl.innerText || oldDateEl.value;
+        }
+
+        // 3. Payload Update
+        payload.letter_no = realLetterNo;
+        payload.date = realDate;
+        
+        // Backend ke liye (Double Safety)
+        payload.letterNo = realLetterNo; 
+        
+        console.log("🚀 Scanner Data Found:", realLetterNo, realDate);
+        // --------------------------------------------------------
         const res = await fetch('/api/generate', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
@@ -977,7 +1109,7 @@ async function generateLetter() {
         });
 
         const data = await res.json();
-        loader.style.display = 'none';
+        stopLoading(); // Animation OFF
 
         // Update Preview
         document.getElementById('out-no').innerText = "No: " + (data.letterNo || "DRAFT");
@@ -1081,7 +1213,7 @@ async function generateLetter() {
     } catch (e) {
         alert("Server Error: " + e.message);
         const loader = document.getElementById('loader');
-        if (loader) loader.style.display = 'none';
+        stopLoading(); // Animation OFF (Error case)
     }
 }
 
@@ -1089,36 +1221,95 @@ async function generateLetter() {
         // 6. HISTORY SYSTEM
         // ==========================================
         async function loadHistory() {
-            const res = await fetch('/api/history', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ userId: CURRENT_USER_ID, role: CURRENT_ROLE })
-            });
-            ALL_HISTORY = await res.json();
-            filterHistory();
+    // 1. LocalStorage se user ka data nikalo
+    const storedData = localStorage.getItem('user'); 
+    let realUserId = null;
+    let realRole = 'user';
+
+    if (storedData) {
+        try {
+            const parsedData = JSON.parse(storedData); // Data kholo
+            realUserId = parsedData._id; // Asli ID nikalo
+            realRole = parsedData.role || 'user';
+        } catch (err) {
+            console.error("ID Parsing Error:", err);
         }
+    }
+
+    // 2. Server ko sahi ID bhejo
+    const res = await fetch('/api/history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: realUserId, role: realRole }) 
+    });
+
+    ALL_HISTORY = await res.json();
+    filterHistory();
+}
 
         function filterHistory() {
-            const filter = document.getElementById('histFilter').value;
-            const container = document.getElementById('history-container');
-            container.innerHTML = "";
-            
-            const filtered = filter === 'ALL' ? ALL_HISTORY : ALL_HISTORY.filter(i => i.folder === filter);
-            
-            if(filtered.length === 0) return container.innerHTML = "<p style='text-align:center; color:#94a3b8; font-size:12px; margin-top:20px;'>No records found</p>";
+        const filterVal = document.getElementById('histFilter').value; // Dropdown value
+        const container = document.getElementById('history-container');
+        container.innerHTML = "";
 
-            filtered.forEach(item => {
-                const div = document.createElement('div');
-                div.className = 'history-item';
-                div.innerHTML = `
-                    <span class="status-badge ${item.status}">${item.status || 'Draft'}</span>
-                    <div style="font-size:11px; color:#64748b;">${item.date}</div>
-                    <div style="font-weight:bold; color:var(--primary);">${item.letter_no}</div>
-                    <div style="font-size:12px; margin-top:5px;">${item.subject}</div>
-                `;
-                div.onclick = () => restoreLetter(item);
-                container.appendChild(div);
-            });
+        // --- 1. FILTER FIX (Case-Insensitive) ---
+        // Ab 'General', 'general', 'GENERAL' sab match honge
+        const filtered = filterVal === 'ALL' 
+            ? ALL_HISTORY 
+            : ALL_HISTORY.filter(i => (i.folder || "").toUpperCase() === filterVal.toUpperCase());
+
+        if (filtered.length === 0) {
+            container.innerHTML = "<p style='text-align:center; color:#94a3b8; font-size:12px; margin-top:20px;'>No records found in " + filterVal + "</p>";
+            return;
         }
+
+        // --- 2. DISPLAY LOOP ---
+        filtered.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            
+            // Data Fetching (Har tarah ke spelling check)
+            // Note: Purane letters me data nahi tha, isliye wo 'Draft Mode' hi rahenge.
+            // Naye letters me sahi number aayega.
+            const letterNo = item.letter_no || item.letterNo || item.autoLetterNo || "Draft Mode";
+            const letterDate = item.date || item.formattedDate || "Date Missing";
+            const subject = item.topic || item.subject || item.finalContent || "(No Subject)";
+            const status = item.status || "Draft";
+            const folderName = item.folder || "General";
+
+            // --- 3. COLOR CODING (Strictly as per your request) ---
+            let badgeColor = "var(--primary)"; // Default Blue (General)
+            const upperNo = letterNo.toUpperCase();
+            
+            if (upperNo.includes("IW") || upperNo.includes("INWARD")) badgeColor = "#dc2626"; // Red (Inward)
+            if (upperNo.includes("OW") || upperNo.includes("OUTWARD")) badgeColor = "#16a34a"; // Green (Outward)
+            // General ke liye Blue hi rahega
+
+            // --- 4. HTML LAYOUT (Letter No & Date Top | Subject Below) ---
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #eee; padding-bottom:4px;">
+                    <span style="font-weight:bold; font-size:13px; color:${badgeColor}; background:#f8fafc; padding:2px 5px; border-radius:4px;">
+                        ${letterNo}
+                    </span>
+                    <span style="font-size:11px; color:#64748b; font-weight:500;">
+                        ${letterDate}
+                    </span>
+                </div>
+                
+                <div style="font-size:12px; color:#333; font-weight:600; line-height:1.4; margin-bottom:4px;">
+                    ${subject.length > 55 ? subject.substring(0, 55) + "..." : subject}
+                </div>
+
+                <div style="font-size:10px; color:#94a3b8; display:flex; justify-content:space-between;">
+                    <span style="text-transform:uppercase;">${folderName}</span>
+                    <span style="color:${status==='Draft'?'orange':'green'}">${status}</span>
+                </div>
+            `;
+            
+            div.onclick = () => restoreLetter(item);
+            container.appendChild(div);
+        });
+    }
 
         function restoreLetter(item) {
             // 1. Update No & Date (Safe Mode)
@@ -1580,5 +1771,480 @@ function formatDoc(cmd, value = null) {
         <button onclick="closeScanMenu()" style="margin-top: 20px; background: transparent; border: none; color: #9ca3af; cursor: pointer; font-size: 13px; text-decoration: underline;">Close / Cancel</button>
     </div>
 </div>
+<script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // 👇👇👇 YOUR FIREBASE CONFIG HERE 👇👇👇
+        const firebaseConfig = {
+            apiKey: "AIzaSyBVkmpVfQYQn2aSWR8CoTxVOBJW7jLCGDA", // <--- अपनी असली API Key यहाँ पेस्ट करें
+            authDomain: "nyaysahayak-auth-efab5.firebaseapp.com",
+            projectId: "nyaysahayak-auth-efab5",
+            storageBucket: "nyaysahayak-auth-efab5.firebasestorage.app",
+            messagingSenderId: "156801611450",
+            appId: "1:156801611450:web:3be1f88c53e4546a7ff483"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // 1. LOGIN TAB SWITCHER
+        window.switchAuthTab = (tabName) => {
+            if(tabName === 'login') {
+                document.getElementById('form-login').style.display = 'block';
+                document.getElementById('form-signup').style.display = 'none';
+                document.getElementById('tab-login').style.background = 'white';
+                document.getElementById('tab-signup').style.background = 'transparent';
+            } else {
+                document.getElementById('form-login').style.display = 'none';
+                document.getElementById('form-signup').style.display = 'block';
+                document.getElementById('tab-signup').style.background = 'white';
+                document.getElementById('tab-login').style.background = 'transparent';
+            }
+        };
+
+        // 2. ADMIN PANEL (FIXED)
+    window.openAdminPanel = function() {
+        const modal = document.getElementById('admin-modal');
+        if(modal) modal.style.display = 'flex';
+    };
+
+    window.closeAdminPanel = function() {
+        const modal = document.getElementById('admin-modal');
+        if(modal) modal.style.display = 'none';
+    };
+
+    window.adminLoginFunc = async function() {
+        const u = document.getElementById('admin_id').value;
+        const p = document.getElementById('admin_pass').value;
+        const status = document.getElementById('admin-status');
+        
+        if(!u || !p) { status.innerText = "Enter details"; return; }
+        status.innerText = "Checking...";
+
+        try {
+            const res = await fetch('/api/admin-login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                // Admin Login Success -> Unlock App
+                handleSuccess(data.user);
+                showAdminDashboard();
+            } else {
+                status.innerText = "❌ Wrong Password!";
+            }
+        } catch(e) { 
+            status.innerText = "❌ Server Error (Check index.js)"; 
+            console.error(e);
+        }
+    };
+
+        // 3. GOOGLE LOGIN
+        const gBtn = document.getElementById('google-btn-main');
+        if(gBtn) {
+            gBtn.onclick = async () => {
+                try {
+                    const result = await signInWithPopup(auth, provider);
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ 
+                            token: await result.user.getIdToken(),
+                            type: 'google' 
+                        })
+                    });
+                    const data = await res.json();
+                    if(data.success) handleSuccess(data.user);
+                } catch(e) { alert("Google Login Failed"); }
+            };
+        }
+
+        // 4. EMAIL LOGIN
+        window.emailLogin = async () => {
+            const email = document.getElementById('login_email').value;
+            const pass = document.getElementById('login_pass').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email, type: 'email_auth' })
+                });
+                const data = await res.json();
+                if(data.success) handleSuccess(data.user);
+            } catch(e) { document.getElementById('login-status').innerText = "Wrong Email/Pass"; }
+        };
+
+        // 5. CREATE ACCOUNT
+        window.createAccount = async () => {
+            const name = document.getElementById('reg_name').value;
+            const mobile = document.getElementById('reg_mobile').value;
+            const email = document.getElementById('reg_email').value;
+            const pass = document.getElementById('reg_pass').value;
+
+            if(!name || !mobile) { alert("Fill all details"); return; }
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, pass);
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, email, mobile, type: 'signup' })
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert("Account Created!");
+                    handleSuccess(data.user);
+                }
+            } catch(e) { alert("Error: " + e.message); }
+        };
+
+        // 6. SUCCESS HANDLER & VOICE
+        function handleSuccess(user) {
+            localStorage.setItem('user', JSON.stringify(user));
+            const msgText = user.role === 'admin' ? "Welcome Parmal Sir" : `Welcome ${user.name}`;
+            const msg = new SpeechSynthesisUtterance(msgText);
+            window.speechSynthesis.speak(msg);
+            
+            setTimeout(() => {
+                unlockApp(user); // Screen unlock karega
+            }, 1000);
+        }
+
+        // 7. APP UNLOCK (Ye Raha Wo Function!)
+        function unlockApp(user) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('admin-modal').style.display = 'none';
+            
+            // App Screen Show
+            const appScreen = document.getElementById('app-screen');
+            if(appScreen) {
+                appScreen.style.display = 'flex';
+                appScreen.style.flexDirection = 'row'; // <--- YE THIK KAR DIYA (Ab Side-by-Side aayega)
+            }
+
+            // Profile Info
+            const gName = document.getElementById('g-name');
+            const gPhoto = document.getElementById('g-photo');
+            const profile = document.getElementById('google-profile');
+            if(gName) gName.innerText = user.name;
+            if(gPhoto) gPhoto.src = user.photo || `https://ui-avatars.com/api/?name=${user.name}`;
+            if(profile) profile.style.display = 'flex';
+
+            // Load Old Features
+            if(typeof switchTab === 'function') switchTab('new');
+            if(typeof loadSignatures === 'function') loadSignatures();
+        }
+
+        // 8. AUTO LOAD
+        const savedUser = localStorage.getItem('user');
+        if(savedUser) {
+            unlockApp(JSON.parse(savedUser));
+        }
+
+        // 9. LOGOUT
+        // 9. LOGOUT (Fixed Logic for both buttons)
+    window.googleLogout = function() {
+        if(confirm("Are you sure you want to Logout?")) {
+            localStorage.removeItem('user');
+            location.reload();
+        }
+    };
+    // Purane sidebar button ko bhi isse jod diya
+    window.logout = window.googleLogout;
+
+    // --- PREMIUM LOADER FUNCTIONS (New Feature) ---
+    window.startLoading = function() {
+        const loader = document.getElementById('premium-loader');
+        if(loader) loader.style.display = 'flex';
+    };
+
+    window.stopLoading = function() {
+        const loader = document.getElementById('premium-loader');
+        if(loader) loader.style.display = 'none';
+    };
+    </script>
+    <div id="premium-loader" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 999999; flex-direction: column; align-items: center; justify-content: center;">
+    
+    <div style="position: relative; width: 80px; height: 80px;">
+        <i class="fas fa-file-alt" style="font-size: 50px; color: #cbd5e1; position: absolute; top: 10px; left: 15px;"></i>
+        <i id="moving-pen" class="fas fa-pen-nib" style="font-size: 40px; color: #2563eb; position: absolute; top: 0; left: 40px; transform-origin: bottom left;"></i>
+    </div>
+
+    <h3 style="margin-top: 20px; font-family: 'Playfair Display', serif; color: #1e293b; font-size: 18px; letter-spacing: 1px;">Drafting Letter...</h3>
+    <p style="color: #64748b; font-size: 12px; margin-top: 5px;">Using AI to craft perfection</p>
+
+    <style>
+        @keyframes writeAnimation {
+            0% { transform: rotate(0deg) translate(0, 0); }
+            25% { transform: rotate(-10deg) translate(-5px, 2px); }
+            50% { transform: rotate(0deg) translate(0, 0); }
+            75% { transform: rotate(-10deg) translate(-5px, 2px); }
+            100% { transform: rotate(0deg) translate(0, 0); }
+        }
+        #moving-pen { animation: writeAnimation 1s infinite linear; }
+    </style>
+</div>
+<script>
+    // Ye code purane kisi bhi code ko override karke turant chalega
+    window.openAdminPanel = function() {
+        console.log("Admin Button Clicked - Force Open"); 
+        var modal = document.getElementById('admin-modal');
+        if(modal) {
+            modal.style.display = 'flex';
+        } else {
+            alert("Error: Admin Modal Box gayab hai!");
+        }
+    };
+
+    window.closeAdminPanel = function() {
+        var modal = document.getElementById('admin-modal');
+        if(modal) modal.style.display = 'none';
+    };
+
+    window.adminLoginFunc = async function() {
+        var u = document.getElementById('admin_id').value;
+        var p = document.getElementById('admin_pass').value;
+        var status = document.getElementById('admin-status');
+        
+        if(!u || !p) { status.innerText = "Details bharein!"; return; }
+        status.innerText = "Checking...";
+
+        try {
+            const res = await fetch('/api/admin-login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await res.json();
+            
+            if(data.success) {
+                // Login Pass!
+                alert("Login Successful! Welcome Sir.");
+                localStorage.setItem('user', JSON.stringify(data.user));
+                location.reload(); 
+            } else {
+                status.innerText = "❌ Galat Password!";
+            }
+        } catch(e) { 
+            status.innerText = "❌ Server Error"; 
+        }
+    };
+</script>
+<div id="admin-dashboard" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1e293b; z-index: 40000; flex-direction: column; align-items: center; justify-content: center; color: white;">
+    
+    <h2 style="color: #fcd34d; font-family: 'Playfair Display', serif; font-size: 30px;">ADMIN CONTROL ROOM</h2>
+    <p>System Overview & Statistics</p>
+
+    <div style="display: flex; gap: 20px; margin-top: 30px;">
+        <div onclick="openUserList()" style="cursor: pointer; background: rgba(255,255,255,0.1); padding: 30px; border-radius: 15px; text-align: center; width: 200px; border: 1px solid rgba(255,255,255,0.2);">
+            <i class="fas fa-users" style="font-size: 40px; color: #60a5fa;"></i>
+            <h1 id="stat-users" style="font-size: 50px; margin: 10px 0;">0</h1>
+            <span>Total Users</span>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 15px; text-align: center; width: 200px; border: 1px solid rgba(255,255,255,0.2);">
+            <i class="fas fa-file-alt" style="font-size: 40px; color: #34d399;"></i>
+            <h1 id="stat-letters" style="font-size: 50px; margin: 10px 0;">0</h1>
+            <span>Letters Generated</span>
+        </div>
+    </div>
+
+    <button onclick="closeDashboard()" style="margin-top: 40px; padding: 12px 30px; background: #ef4444; color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer;">
+        Exit Dashboard
+    </button>
+</div>
+
+<script>
+    // Dashboard kholne ka logic
+    window.showAdminDashboard = async function() {
+        document.getElementById('admin-dashboard').style.display = 'flex';
+        
+        // Data mangwana (Server se)
+        try {
+            const res = await fetch('/api/admin/stats');
+            const data = await res.json();
+            if(data.success) {
+                document.getElementById('stat-users').innerText = data.userCount;
+                document.getElementById('stat-letters').innerText = data.letterCount;
+            }
+        } catch(e) {
+            console.log("Stats Error");
+        }
+    };
+
+    window.closeDashboard = function() {
+        document.getElementById('admin-dashboard').style.display = 'none';
+    };
+</script>
+<div id="user-list-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 50000; flex-direction: column; align-items: center; justify-content: center;">
+    
+    <div style="background: #1e293b; width: 90%; max-width: 500px; height: 80%; border-radius: 15px; border: 1px solid #475569; display: flex; flex-direction: column; overflow: hidden;">
+        
+        <div style="padding: 20px; background: #0f172a; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="color: #fcd34d; margin: 0;">👥 Registered Users</h3>
+            <button onclick="closeUserList()" style="background: none; border: none; color: #ef4444; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+
+        <div id="users-container" style="flex: 1; overflow-y: auto; padding: 20px; color: white;">
+            <p style="text-align: center; color: #94a3b8;">Loading users...</p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // 1. List mangwane ka function
+    window.openUserList = async function() {
+        document.getElementById('user-list-modal').style.display = 'flex';
+        const container = document.getElementById('users-container');
+        container.innerHTML = '<p style="text-align: center;">Loading...</p>';
+
+        try {
+            const res = await fetch('/api/admin/users');
+            const data = await res.json();
+
+            if(data.success && data.users.length > 0) {
+                container.innerHTML = ""; // Purana clear karo
+                
+                // Har user ke liye card banao
+                data.users.forEach(user => {
+                    const date = new Date(user.createdAt).toLocaleDateString();
+                    const item = `
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: center; gap: 15px;">
+                            <img src="${user.photo || 'https://ui-avatars.com/api/?name=User'}" style="width: 40px; height: 40px; border-radius: 50%;">
+                            <div>
+                                <strong style="color: white; display: block;">${user.name}</strong>
+                                <span style="color: #94a3b8; font-size: 12px;">${user.email}</span>
+                                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Joined: ${date}</div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += item;
+                });
+            } else {
+                container.innerHTML = '<p style="text-align: center;">No users found.</p>';
+            }
+        } catch(e) {
+            container.innerHTML = '<p style="text-align: center; color: red;">Error loading list.</p>';
+        }
+    };
+
+    // 2. Band karne ka function
+    window.closeUserList = function() {
+        document.getElementById('user-list-modal').style.display = 'none';
+    };
+    // --- NEW FEATURE: REMOVE BRANDING BUTTONS ---
+    
+    function toggleClearBtn(type) {
+        const inputId = type === 'logo' ? 'logoInput' : 'wmImgInput';
+        const btnId = type === 'logo' ? 'btn-clear-logo' : 'btn-clear-wm';
+        
+        const input = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        
+        if (input.files && input.files.length > 0) {
+            btn.style.display = 'block';
+        }
+    }
+
+    // --- FINAL FIXED FUNCTIONS (Logo Wapas Aane Wala Fix) ---
+
+    // 1. Button dikhana + Image ko wapas Visible karna
+    function toggleClearBtn(type) {
+        const inputId = type === 'logo' ? 'logoInput' : 'wmImgInput';
+        const btnId = type === 'logo' ? 'btn-clear-logo' : 'btn-clear-wm';
+        
+        const input = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        
+        if (input.files && input.files.length > 0) {
+            btn.style.display = 'block'; // X Button dikhao
+            
+            // --- FIX START: Agar Logo chupa hua tha, to wapas dikhao ---
+            if (type === 'logo') {
+                const paper = document.getElementById('a4-paper');
+                // Header ke andar wali image dhundo
+                const logoImg = paper.querySelector('img'); 
+                if (logoImg) {
+                    logoImg.style.display = 'block'; // Wapas dikhao
+                    logoImg.style.opacity = '1';
+                }
+            }
+            // -----------------------------------------------------------
+        }
+    }
+
+    // 2. Image ko Hatana (Delete nahi, bas Chupana)
+    function clearBranding(type) {
+        if (type === 'logo') {
+            document.getElementById('logoInput').value = ""; // File input saaf
+            document.getElementById('btn-clear-logo').style.display = 'none'; // Button gayab
+            
+            if (typeof logoBase64 !== 'undefined') logoBase64 = null;
+            if (typeof logoData !== 'undefined') logoData = null;
+            
+            // --- FIX: Remove mat karo, bas chupao (Hide) ---
+            const paper = document.getElementById('a4-paper');
+            const logoImg = paper.querySelector('img'); 
+            
+            if (logoImg && !logoImg.id.includes('wm')) {
+                // logoImg.remove();  <-- YE GALAT THA (Delete kar raha tha)
+                logoImg.style.display = 'none'; // <-- YE SAHI HAI (Bas chupa do)
+                logoImg.src = ""; // Source bhi hata do taki khali dabbe na dikhe
+            }
+            // -----------------------------------------------
+            
+            alert("Header Logo Removed");
+        } 
+        else if (type === 'wm') {
+            document.getElementById('wmImgInput').value = "";
+            document.getElementById('btn-clear-wm').style.display = 'none';
+            
+            if (typeof watermarkBase64 !== 'undefined') watermarkBase64 = null;
+
+            // Watermark Logic (Ye pehle bhi sahi tha, par safe side ke liye)
+            const wmLayer = document.getElementById('wm-image-layer');
+            if (wmLayer) {
+                wmLayer.style.backgroundImage = 'none';
+                wmLayer.innerHTML = '';
+            }
+            alert("Watermark Removed");
+        }
+    }
+    // --- STEP 6: NEW LETTER RESET LOGIC ---
+    function resetLetterForm() {
+        // 1. Safety Confirm
+        if (!confirm("Start a new letter? This will clear current inputs.")) return;
+
+        // 2. List of IDs to clear
+        const fieldsToClear = [
+            'senderName', 'designation', 'receiverName', 'receiverAddress', 
+            'subject', 'reference', 'roughPoints', 'copyTo', 'enclosures',
+            'manual-header-input'
+        ];
+
+        // 3. Loop and Clear
+        fieldsToClear.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+        });
+
+        // 4. Clear Preview Body (Optional - keeps the paper clean)
+        const letterBody = document.getElementById('letter-body');
+        if (letterBody) letterBody.innerHTML = ""; 
+
+        // 5. Reset Dropdowns to default (Optional)
+        const orgType = document.getElementById('orgType');
+        if(orgType) orgType.value = "Railway"; // Default to Railway or your preference
+
+        alert("✨ Ready for New Letter!");
+    }
+</script>
 </body>
 </html> 

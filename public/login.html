@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - NyaySahayak</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f2f5; margin: 0; }
+        .card { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 100%; }
+        h1 { color: #333; margin-bottom: 10px; }
+        p.subtitle { color: #666; margin-bottom: 30px; }
+        
+        button {
+            background-color: white; color: #3c4043; border: 1px solid #dadce0; 
+            padding: 12px 24px; font-size: 16px; border-radius: 4px; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
+            font-weight: 500; transition: background-color 0.2s;
+        }
+        button:hover { background-color: #f7f8f8; border-color: #d2e3fc; }
+        button img { width: 20px; height: 20px; }
+        
+        #status { margin-top: 20px; font-size: 14px; min-height: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Welcome</h1>
+        <p class="subtitle">Sign in to NyaySahayak</p>
+        
+        <button id="google-btn">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google Logo">
+            Sign in with Google
+        </button>
+        
+        <p id="status"></p>
+    </div>
+
+    <script type="module">
+        // 1. सही CDN Links (Browser के लिए)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // 2. अपनी Config यहाँ पेस्ट करें
+        const firebaseConfig = {
+            apiKey: "AIzaSyBVkmpVfQYQn2aSWR8CoTxVOBJW7jLCGDA", // <--- अपनी असली API Key यहाँ बदलें
+            authDomain: "nyaysahayak-auth-efab5.firebaseapp.com",
+            projectId: "nyaysahayak-auth-efab5",
+            storageBucket: "nyaysahayak-auth-efab5.firebasestorage.app",
+            messagingSenderId: "156801611450",
+            appId: "1:156801611450:web:3be1f88c53e4546a7ff483" // <--- अपनी असली App ID यहाँ बदलें
+        };
+
+        // 3. Firebase शुरू करें
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // 4. बटन दबाने पर क्या होगा
+        document.getElementById('google-btn').addEventListener('click', async () => {
+            const statusText = document.getElementById('status');
+            
+            try {
+                // A. Google Popup
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+                const token = await user.getIdToken();
+
+                statusText.innerText = "🔄 Verifying with Server...";
+                statusText.style.color = "blue";
+
+                // B. Token सर्वर को भेजें
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                   // 1. Success Message
+                statusText.innerText = `✅ Login Successful! Redirecting...`;
+                statusText.style.color = "green";
+                
+                // 2. User Data Save karo
+                localStorage.setItem('user', JSON.stringify(data.user));
+
+                // 3. Redirect after 1.5 seconds
+                setTimeout(() => {
+                    window.location.href = '/'; 
+                }, 1500);
+                
+                } else {
+                    statusText.innerText = "❌ Login Failed: " + data.message;
+                    statusText.style.color = "red";
+                }
+
+            } catch (error) {
+                console.error("Error:", error);
+                statusText.innerText = "❌ Error: " + error.message;
+                statusText.style.color = "red";
+            }
+        });
+    </script>
+</body>
+</html>
