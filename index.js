@@ -260,12 +260,11 @@ app.get('/api/signature/list', (req, res) => {
 // ========================================================
 // 4. GENERATE LETTER (AI + Auto Numbering)
 // ========================================================
-
-// --- 4. GENERATE LETTER (Fixed for MongoDB) ---
+// --- 4. GENERATE LETTER (Final Fixed & Upgraded Logic) ---
 app.post('/api/generate', async (req, res) => {
     try {
-        // 1. Data Receive karo
-        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate } = req.body;
+        // 1. Data Receive
+        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType } = req.body;
 
         // 2. Date & Series Logic
         const dateObj = userDate ? new Date(userDate) : new Date();
@@ -273,47 +272,75 @@ app.post('/api/generate', async (req, res) => {
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
         const formattedDate = dateObj.toLocaleDateString('en-IN'); // DD/MM/YYYY
 
-        // 3. Serial Number Generate karo (MongoDB se ginti karke)
-        // Hum check karenge ki is folder me is mahine kitne letter bane hain
+        // 3. Serial Number Logic (MongoDB)
         const pattern = `/${yy}/${mm}/`;
-        
         const count = await Letter.countDocuments({ 
             folder: folder, 
             letter_no: { $regex: pattern } 
         });
-
         const srNo = String(count + 1).padStart(2, '0');
         
         // Format: E/632/GEN/26/01/01
         const autoLetterNo = `E/${shopCode}/${folder}/${yy}/${mm}/${srNo}`;
 
-        // 4. AI Generation (Gemini)
+        // === SMART FORMATTING LOGIC (Clean & Professional) ===
+        let formatGuide = "";
+        
+        if (docType === 'Memo' || docType === 'Note') {
+            formatGuide = `
+            - TITLE: Center align a Title "MEMORANDUM" or "NOTE" (use <b> tag).
+            - NO SALUTATION: Do NOT use 'To' or 'Dear'. Start directly with "Sub:".
+            - NO ENDING: Do NOT use 'Yours faithfully'. Just stop after the content.
+            `;
+        } else if (docType === 'Proposal') {
+            formatGuide = `
+            - TITLE: Center align "PROPOSAL" (use <b> tag).
+            - NO SALUTATION: Do NOT use 'To' or 'Dear'. Start directly with "Sub:".
+            - STRUCTURE: 1. Background, 2. Justification, 3. Financial Implications.
+            - ENDING: Ends with "Submitted for approval,".
+            `;
+        } else {
+            // Default Letter Format (Indian Govt Style)
+            formatGuide = `
+            - STRUCTURE:
+              1. Write "To," (Left aligned)
+              2. Receiver Name & Address (Left aligned, next line)
+              3. "Sub:" (Indented with 4 spaces)
+              4. "Ref:" (Indented, if any)
+              5. Body Paragraphs (Justified)
+            - ENDING: End strictly with "Yours faithfully,".
+            `;
+        }
+
+        // 4. AI Generation (Strict HTML Mode)
         const promptText = `
-            ACT AS: Senior Private Secretary (Indian Railways Style).
-            TASK: Draft a strictly formal letter body.
+            ACT AS: Senior Govt Officer (Indian Railways Style).
+            TASK: Draft a strictly formal ${docType || 'Letter'} in clean HTML format.
             
             INPUT DATA:
             - TO: ${receiverName}, ${receiverAddress}
             - SUBJECT: ${subject}
             - REFERENCE: ${reference || "N/A"}
-            - POINTS: ${roughPoints}
+            - POINTS: ${roughPoints} 
 
-            GUIDELINES:
-            1. Start directly with "To,",
-            2. Subject should be BOLD (<b>...</b>).
-            3. If reference exists, put it below subject.
-            4. Tone: Professional, authoritative, concise.
-            5. End with "Yours faithfully," ONLY.
-            6. Do NOT include placeholders like [Date] or [Signature], system adds them.
+            CRITICAL RULES (STRICTLY FOLLOW):
+            1. **NO HEADER**: Do NOT write 'Letter No', 'Date', or 'From' at the top. (System adds these).
+            2. **NO SENDER NAME**: Do NOT write the Sender's Name or Designation at the end. (System adds these).
+            3. **NO MARKDOWN**: Do NOT use **bold** symbols. Use <b> tag ONLY for Subject/Titles. Do NOT bold the whole body.
+            4. **FORMAT**: Use <br> for line breaks and <p> for paragraphs.
+            
+            SPECIFIC GUIDE:
+            ${formatGuide}
         `;
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
         const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-        const aiText = aiRes.data.candidates?.[0]?.content?.parts?.[0]?.text;
-        const cleanText = aiText ? aiText.replace(/\*([^*]+)\*/g, '<b>$1</b>') : "AI Error. Please retry.";
-
         
-       // --- 5. Save to MongoDB (BRAHMASTRA MODE 🛡️) ---
+        let aiText = aiRes.data.candidates?.[0]?.content?.parts?.[0]?.text || "AI Error.";
+        // Clean up markdown if AI adds it by mistake (Updated Logic)
+        const cleanText = aiText.replace(/```html/g, '').replace(/```/g, '');
+
+        // --- 5. Save to MongoDB (BRAHMASTRA MODE 🛡️) ---
         
         // Step A: ID Dhundo (User ki ya Admin ki)
         let finalUserId = userId;
@@ -327,43 +354,37 @@ app.post('/api/generate', async (req, res) => {
                 finalUserId = adminUser._id;
                 console.log("✅ Backup found: Admin ID used.");
             } else {
-                // Agar Admin bhi na mile, to ye "Fake ID" use karo (Taki crash na ho)
                 finalUserId = "000000000000000000000000"; 
                 console.log("⚠️ No User found. Using Dummy ID.");
             }
         }
 
-        // Step B: Ab Save Karo (Ab ye fail ho hi nahi sakta)
+        // Step B: Ab Save Karo
         const newLetter = new Letter({
             userId: finalUserId, 
-            
             folder: folder || "General",
             letter_no: autoLetterNo,
             date: formattedDate,
             receiver: receiverName || "Unknown",
-            
-            // Database ke names
             topic: subject || "Untitled Draft",
             finalContent: cleanText || "Error in AI Text",
-            
             sender: senderName || "System",
             designation: designation || "Office",
             enclosures: "Nil",
             status: "Draft"
         });
 
-        await newLetter.save(); 
-        console.log("🎉 Letter Saved Successfully!");
+        await newLetter.save();
+        console.log("✅ Letter Saved Successfully!");
 
         // 6. Frontend ko jawab bhejo
         res.json({ result: cleanText, letterNo: autoLetterNo, letterDate: formattedDate });
 
-    } catch (error) {
+    } catch (error) { 
         console.error("Generate Error:", error);
         res.status(500).json({ result: "Server Error" });
     }
 });
-
 
 // ========================================================
 // 5. HISTORY & STATUS API

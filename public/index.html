@@ -243,12 +243,21 @@
     overflow-y: auto;       /* Scroll allow karega */
     }
  
-        #a4-paper { 
-            width: 210mm; min-height: 297mm; 
-            background: white; padding: 15mm 20mm; 
-            box-sizing: border-box; position: relative; 
-            font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: black; 
-            box-shadow: 0 0 50px rgba(0,0,0,0.5); 
+        #a4-paper {
+            width: 210mm; min-height: 297mm;
+            background: white; padding: 15mm 20mm;
+            box-sizing: border-box; position: relative;
+            font-family: 'Times New Roman', serif; font-size: 12pt;
+            line-height: 1.15; /* <-- CHANGE: Pehle 1.5 tha, ab tight kiya hai */
+            color: black;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* === NEW: Paragraph Gap Fix (Isse Print kharab nahi hoga) === */
+        #letter-body p {
+            margin-top: 0px;
+            margin-bottom: 8px; /* <-- Paragraphs ke beech ka gap kam kiya */
+            line-height: 1.2;
         }
 
         /* WATERMARK LAYERS */
@@ -526,7 +535,7 @@ select.login-input option {
 
                 <input type="email" id="login_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 <input type="password" id="login_pass" class="login-input" placeholder="Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <button class="btn-login" onclick="emailLogin(this)" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                <button class="btn-login" onclick="emailLogin()" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
     Login Securely
 </button>
             </div>
@@ -583,6 +592,59 @@ select.login-input option {
     </button>
 </div>
     <span class="label-head" style="margin-top:0;">🤖 AI BRAIN SETTINGS</span>
+    <div style="margin-top: 8px; margin-bottom: 12px; background: white; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+        <label style="font-size: 10px; font-weight: bold; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">Select Document Format:</label>
+        <span style="font-size: 9px; background: #e2e8f0; padding: 2px 6px; border-radius: 4px; color: #64748b;">Govt Standard</span>
+    </div>
+    
+    <div style="display: flex; gap: 5px;">
+        <button type="button" onclick="setDocType(this, 'Letter')" class="doc-type-btn active-doc" 
+            style="flex: 1; padding: 8px 5px; border: 1px solid #0f172a; background: #0f172a; color: white; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+            <i class="fas fa-envelope-open-text"></i> Letter
+        </button>
+
+        <button type="button" onclick="setDocType(this, 'Memo')" class="doc-type-btn" 
+            style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+            <i class="fas fa-file-alt"></i> Memo
+        </button>
+
+        <button type="button" onclick="setDocType(this, 'Note')" class="doc-type-btn" 
+            style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+            <i class="fas fa-sticky-note"></i> Note
+        </button>
+
+        <button type="button" onclick="setDocType(this, 'Proposal')" class="doc-type-btn" 
+            style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+            <i class="fas fa-project-diagram"></i> Proposal
+        </button>
+    </div>
+    
+    <input type="hidden" id="currentDocType" value="Letter">
+</div>
+
+<script>
+    // UI Switching Logic (Safe & Isolated)
+    function setDocType(btn, type) {
+        // 1. Reset all buttons
+        document.querySelectorAll('.doc-type-btn').forEach(b => {
+            b.style.background = 'white'; 
+            b.style.color = '#64748b'; 
+            b.style.borderColor = '#cbd5e1';
+            b.classList.remove('active-doc');
+        });
+
+        // 2. Highlight clicked button
+        btn.style.background = '#0f172a'; 
+        btn.style.color = 'white'; 
+        btn.style.borderColor = '#0f172a';
+        btn.classList.add('active-doc');
+        
+        // 3. Update hidden value
+        document.getElementById('currentDocType').value = type;
+        console.log("Drafting Format Changed to:", type);
+    }
+</script>
     
     <div style="margin-top:5px;">
         <label style="font-size:10px; font-weight:bold;">Organization Type:</label>
@@ -852,62 +914,74 @@ function toggleManualInput() {
         }
 
         // --- FINAL SAFE LOGIN (With 0.5s Animation) ---
-    async function emailLogin(btn) {
-        // 1. VISUALS (Agar button mila to text badlo, nahi mila to koi baat nahi)
-        let originalText = "Login Securely";
-        if (btn) {
-            originalText = btn.innerText;
-            btn.innerHTML = "Verifying... <i class='fa fa-spinner fa-spin'></i>"; 
-            btn.style.opacity = "0.7";
-            btn.disabled = true; 
+    // --- FINAL CINEMATIC LOGIN LOGIC (Safe & Premium) ---
+    // --- FINAL CINEMATIC LOGIN LOGIC (Safe & Premium) ---
+    window.emailLogin = async () => {
+        console.log("🚀 Login Process Started..."); 
+        
+        // 1. Inputs Uthao
+        const email = document.getElementById('login_email').value;
+        const pass = document.getElementById('login_pass').value;
+        const statusEl = document.getElementById('login-status');
+        
+        // 2. Loader Elements Uthao (Jo humne HTML me niche dale hain)
+        const loader = document.getElementById('brand-loader');
+        const loaderText = document.getElementById('loader-text');
+
+        // 3. Validation (Khali to nahi?)
+        if (!email || !pass) {
+            statusEl.innerText = "⚠️ Please enter Email & Password";
+            return;
         }
 
-        // 2. SPEED CONTROL (Sirf 0.5 Second Ruko - Taki animation dikhe)
-        await new Promise(r => setTimeout(r, 500)); 
-
-        // 3. MAIN LOGIN LOGIC (Ye kabhi nahi rukega)
-        const emailVal = document.getElementById('login_email').value;
-        const passVal = document.getElementById('login_pass').value;
+        // 4. ANIMATION START (Loader Dikhao)
+        if (loader) {
+            loader.style.display = 'flex'; 
+            loaderText.innerText = "VERIFYING CREDENTIALS...";
+            loaderText.style.color = "white";
+            loader.style.opacity = '1';
+        }
 
         try {
+            // 5. Server Request (Backend wahi purana hai)
             const res = await fetch('/api/login', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: emailVal, password: passVal }) 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: email, password: pass }) 
             });
-
+            
             const data = await res.json();
 
-            if (res.ok && data.success) {
-                // SUCCESS
-                localStorage.setItem('user', JSON.stringify(data.user));
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('app-screen').style.display = 'block';
-                
-                const voiceDiv = document.getElementById('voiceContainer');
-                if(voiceDiv) voiceDiv.style.display = 'flex';
-                if(typeof loadSignatures === 'function') loadSignatures();
-            } else {
-                // FAIL
-                document.getElementById('login-status').innerText = "❌ " + (data.error || "Login Failed");
-                // Button Reset
-                if (btn) {
-                    btn.innerHTML = originalText;
-                    btn.style.opacity = "1";
-                    btn.disabled = false;
+            // 6. Result Check
+            if (data.success) {
+                // === SUCCESS ===
+                if(loaderText) {
+                    loaderText.innerText = "✅ ACCESS GRANTED";
+                    loaderText.style.color = "#4ade80"; // Hara rang
                 }
+                
+                // 1.5 Second ka cinematic wait
+                setTimeout(() => {
+                    handleSuccess(data.user); // App Unlock karega
+                }, 1500); 
+                
+            } else {
+                // === FAIL ===
+                throw new Error(data.error || "Invalid Email or Password");
             }
-        } catch (err) {
-            console.error(err);
-            document.getElementById('login-status').innerText = "⚠️ Connection Error";
-            // Button Reset
-            if (btn) {
-                btn.innerHTML = originalText;
-                btn.style.opacity = "1";
-                btn.disabled = false;
+
+        } catch (e) {
+            // === ERROR HANDLER (Loader Hatao) ===
+            console.error("Login Error:", e);
+            
+            if (loader) {
+                loader.style.opacity = '0';
+                setTimeout(() => { loader.style.display = 'none'; }, 300);
             }
+            
+            statusEl.innerText = "❌ Login Failed: " + e.message;
         }
-    }
+    };
 
         function logout() { location.reload(); }
 
@@ -1020,21 +1094,34 @@ function applyTemplate() {
 
 // --- NEW GENERATE FUNCTION (AI BRAIN) ---
 async function generateLetter() {
-    const sender = document.getElementById('senderName').value;
-    if (!sender) return alert("Sender Name Required!");
+    // Sender Name Logic (Optional)
+let sender = document.getElementById('senderName').value;
+// Agar user ne naam nahi likha, to system default use karega (Alert nahi aayega)
+if (!sender || sender.trim() === "") {
+    sender = "Authorized Signatory"; 
+}
     
     startLoading(); // Premium Animation ON
 
-    // 1. नए इनपुट्स से डेटा उठाना
+    // 1. Existing inputs se data uthana
     const org = document.getElementById('orgType').value;
     const lang = document.getElementById('letterLang').value;
     const tone = document.getElementById('letterTone').value;
     const points = document.getElementById('roughPoints').value;
 
-    // 2. AI के लिए "गुप्त निर्देश" तैयार करना (Prompt Engineering)
-    const aiInstructions = `[SYSTEM INSTRUCTION: You are a ${org} Officer Assistant. Write this letter in ${lang} language. Tone must be ${tone}. Use standard ${org} formats.] USER REQUEST: ${points}`;
+    // === [NEW ADDITION] Document Type Uthana ===
+    // Ye line naye hidden input se value legi (Letter/Memo/Note/Proposal)
+    const docType = document.getElementById('currentDocType').value || "Letter";
+
+    // 2. AI ke liye "Updated Instruction" (Prompt Engineering)
+    // Humne 'docType' add kar diya hai taki AI ko pata chale kya likhna hai
+    const aiInstructions = `[SYSTEM: You are a ${org} Officer. DRAFT A FORMAL ${docType.toUpperCase()}. Format: ${docType} Style. Language: ${lang}. Tone: ${tone}.] USER REQUEST: ${points}`;
 
     const payload = {
+        // === [NEW FIELD] Backend ko batane ke liye ===
+        docType: docType, 
+        
+        // ... Baaki purana data same rahega ...
         userId: CURRENT_USER_ID,
         senderName: sender,
         designation: document.getElementById('designation').value,
@@ -1152,7 +1239,7 @@ async function generateLetter() {
     // 1. Letter Body
         const bodyEl = document.getElementById('letter-body');
         if (bodyEl) {
-            bodyEl.innerHTML = data.result.replace(/\n/g, '<br>');
+            bodyEl.innerHTML = data.result;
         }
 
         // 2. Extras (Safe Mode)
@@ -1200,7 +1287,7 @@ async function generateLetter() {
 
         if (nameEl) {
             // Agar sender ka naam hai to wo, nahi to default
-            nameEl.innerText = (sender && sender.trim() !== "") ? sender : "AUTHORIZED SIGNATORY";
+            nameEl.innerText = sender;
         }
         
         if (desigEl) {
@@ -1286,25 +1373,33 @@ async function generateLetter() {
             // General ke liye Blue hi rahega
 
             // --- 4. HTML LAYOUT (Letter No & Date Top | Subject Below) ---
-            div.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #eee; padding-bottom:4px;">
-                    <span style="font-weight:bold; font-size:13px; color:${badgeColor}; background:#f8fafc; padding:2px 5px; border-radius:4px;">
-                        ${letterNo}
-                    </span>
-                    <span style="font-size:11px; color:#64748b; font-weight:500;">
-                        ${letterDate}
-                    </span>
-                </div>
-                
-                <div style="font-size:12px; color:#333; font-weight:600; line-height:1.4; margin-bottom:4px;">
-                    ${subject.length > 55 ? subject.substring(0, 55) + "..." : subject}
-                </div>
+            // --- 4. HTML LAYOUT (Identification Fix: Added Receiver Name) ---
+// Receiver ka naam nikalo (ya Unknown dikhao)
+const receiverInfo = item.receiver || item.receiverName || "Unknown";
 
-                <div style="font-size:10px; color:#94a3b8; display:flex; justify-content:space-between;">
-                    <span style="text-transform:uppercase;">${folderName}</span>
-                    <span style="color:${status==='Draft'?'orange':'green'}">${status}</span>
-                </div>
-            `;
+div.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #eee; padding-bottom:4px;">
+        <span style="font-weight:bold; font-size:13px; color:${badgeColor}; background:#f8fafc; padding:2px 5px; border-radius:4px;">
+            ${letterNo}
+        </span>
+        <span style="font-size:11px; color:#64748b; font-weight:500;">
+            ${letterDate}
+        </span>
+    </div>
+    
+    <div style="font-size:11px; color:#2563eb; font-weight:bold; margin-bottom:2px;">
+        To: ${receiverInfo}
+    </div>
+
+    <div style="font-size:12px; color:#333; font-weight:600; line-height:1.4; margin-bottom:4px;">
+        Sub: ${subject.length > 50 ? subject.substring(0, 50) + "..." : subject}
+    </div>
+
+    <div style="font-size:10px; color:#94a3b8; display:flex; justify-content:space-between;">
+        <span style="text-transform:uppercase;">${folderName}</span>
+        <span style="color:${status==='Draft'?'orange':'green'}">${status}</span>
+    </div>
+`;
             
             div.onclick = () => restoreLetter(item);
             container.appendChild(div);
@@ -1312,59 +1407,66 @@ async function generateLetter() {
     }
 
         function restoreLetter(item) {
-            // 1. Update No & Date (Safe Mode)
-    const noEl = document.getElementById('out-no');
-    if (noEl) noEl.innerText = "No: " + (item.letter_no || "");
-
-    const dateEl = document.getElementById('out-date');
-    if (dateEl) dateEl.innerText = "Date: " + (item.date || "");
-
-    // 2. Body Update (Safe Mode)
-    const bodyEl = document.getElementById('letter-body');
-    if (bodyEl) bodyEl.innerHTML = item.content.replace(/\n/g, '<br>');
-
-    // 3. Extras (Safe Mode - Enclosures & CopyTo)
-    const enclEl = document.getElementById('out-encl');
-    if (enclEl) enclEl.innerHTML = item.enclosures ? `<b>Encl:</b> ${item.enclosures}` : "";
-
-    const copyEl = document.getElementById('out-copy');
-    if (copyEl) copyEl.innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : "";
-    
-    const extrasBlock = document.getElementById('extras-block');
-    if (extrasBlock) {
-         extrasBlock.style.display = (item.enclosures || item.copy_to) ? 'block' : 'none';
-    }
-
-    // === 3. SIGNATURE BLOCK (RESTORE AUTO-REPAIR) ===
-    let sigBlock = document.getElementById('sig-block');
-
-    // Agar history kholte waqt dabba gayab ho, to banao
-    if (!sigBlock) {
-        sigBlock = document.createElement('div');
-        sigBlock.id = 'sig-block';
-        sigBlock.style.marginTop = '50px';
-        sigBlock.style.textAlign = 'right';
-        sigBlock.style.paddingRight = '20px';
-        sigBlock.innerHTML = `
-            <br>Yours faithfully,<br><br><br>
-            <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
-            <i id="paper-desig" style="font-size: 13px;"></i>
-        `;
-        const paper = document.getElementById('a4-paper');
-        if (paper) paper.appendChild(sigBlock);
-    }
-
-    // Data Bharo
-    const nameEl = document.getElementById('paper-name') || sigBlock.querySelector('#paper-name');
-    const desigEl = document.getElementById('paper-desig') || sigBlock.querySelector('#paper-desig');
-
-    if (nameEl) nameEl.innerText = item.sender || "AUTHORIZED SIGNATORY";
-    if (desigEl) desigEl.innerText = item.designation || "";
-
-    // Dikha do
-    if (sigBlock) sigBlock.style.display = 'block';
+            // === 1. RESTORE PREVIEW (PAPER) ===
+            // FIX: 'finalContent' use kar rahe hain jo backend me save hua tha
+            const contentToRestore = item.finalContent || item.content || "<p>Error: Content missing.</p>";
             
-            alert("Letter Restored from History!");
+            const bodyEl = document.getElementById('letter-body');
+            if (bodyEl) bodyEl.innerHTML = contentToRestore; // .replace() ki zaroorat nahi ab
+
+            const noEl = document.getElementById('out-no');
+            if (noEl) noEl.innerText = "No: " + (item.letter_no || item.letterNo || "");
+
+            const dateEl = document.getElementById('out-date');
+            if (dateEl) dateEl.innerText = "Date: " + (item.date || "");
+
+            // === 2. RESTORE INPUT FIELDS (Taaki aap Edit kar sakein) ===
+            if(document.getElementById('receiverName')) document.getElementById('receiverName').value = item.receiver || "";
+            if(document.getElementById('receiverAddress')) document.getElementById('receiverAddress').value = item.receiverAddress || ""; // Address bhi layega
+            if(document.getElementById('subject')) document.getElementById('subject').value = item.topic || item.subject || "";
+            if(document.getElementById('senderName')) document.getElementById('senderName').value = item.sender || "";
+            if(document.getElementById('designation')) document.getElementById('designation').value = item.designation || "";
+            if(document.getElementById('folder')) document.getElementById('folder').value = item.folder || "GEN";
+            
+            // === 3. RESTORE EXTRAS ===
+            const enclEl = document.getElementById('out-encl');
+            if (enclEl) enclEl.innerHTML = item.enclosures && item.enclosures !== "Nil" ? `<b>Encl:</b> ${item.enclosures}` : "";
+
+            const copyEl = document.getElementById('out-copy');
+            if (copyEl) copyEl.innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : "";
+            
+            const extrasBlock = document.getElementById('extras-block');
+            if (extrasBlock) {
+                 extrasBlock.style.display = (item.enclosures && item.enclosures !== "Nil" || item.copy_to) ? 'block' : 'none';
+            }
+
+            // === 4. SIGNATURE BLOCK RESTORE ===
+            let sigBlock = document.getElementById('sig-block');
+            if (!sigBlock) {
+                // Agar dabba gayab ho to wapas banao
+                sigBlock = document.createElement('div');
+                sigBlock.id = 'sig-block';
+                sigBlock.style.marginTop = '50px';
+                sigBlock.style.textAlign = 'right';
+                sigBlock.style.paddingRight = '20px';
+                sigBlock.innerHTML = `
+                    <br>Yours faithfully,<br><br><br>
+                    <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
+                    <i id="paper-desig" style="font-size: 13px;"></i>
+                `;
+                document.getElementById('a4-paper').appendChild(sigBlock);
+            }
+            
+            const nameEl = document.getElementById('paper-name') || sigBlock.querySelector('#paper-name');
+            const desigEl = document.getElementById('paper-desig') || sigBlock.querySelector('#paper-desig');
+
+            if (nameEl) nameEl.innerText = item.sender || "AUTHORIZED SIGNATORY";
+            if (desigEl) desigEl.innerText = item.designation || "";
+            if (sigBlock) sigBlock.style.display = 'block';
+
+            // Preview Tab par wapas le jao taaki user dekh sake
+            switchTab('new'); 
+            alert("✅ Letter Restored! You can edit it now.");
         }
 
         // ==========================================
@@ -2246,5 +2348,19 @@ function formatDoc(cmd, value = null) {
         alert("✨ Ready for New Letter!");
     }
 </script>
+<div id="brand-loader" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 99999; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
+    
+    <div style="position: relative; width: 80px; height: 80px; margin-bottom: 20px;">
+        <div style="position: absolute; width: 100%; height: 100%; border: 4px solid rgba(255, 255, 255, 0.1); border-radius: 50%;"></div>
+        <div style="position: absolute; width: 100%; height: 100%; border: 4px solid transparent; border-top-color: #d4af37; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <i class="fas fa-shield-alt" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; color: white;"></i>
+    </div>
+
+    <h3 id="loader-text" style="font-family: 'Segoe UI', sans-serif; color: white; letter-spacing: 2px; font-weight: 300; font-size: 18px; margin: 0;">VERIFYING CREDENTIALS...</h3>
+    
+    <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</div>
 </body>
 </html> 
