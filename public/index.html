@@ -16,7 +16,7 @@
            1. CORE VARIABLES & THEME
            ========================================= */
            /* --- A4 PAGE & TOOLBAR STYLE START --- */
-.print-page {
+/* .print-page {
     width: 210mm;
     min-height: 297mm;
     padding: 20mm;
@@ -26,7 +26,7 @@
     border: 1px solid #ddd;
     position: relative;
     overflow: hidden;
-}
+} */
 /* ✅ SMART TOOLBAR (Line 26 ke liye) */
 .editor-toolbar {
     width: 210mm;           /* Paper ke barabar */
@@ -138,9 +138,17 @@
         #app-screen { display: none; width: 100%; height: 100%; display: flex; }
         
         /* SIDEBAR */
-        .sidebar { 
-            width: var(--sidebar-width); background: white; padding: 25px; overflow-y: auto; 
-            display: flex; flex-direction: column; box-shadow: 5px 0 30px rgba(0,0,0,0.05); z-index: 10; 
+        .sidebar {
+            width: var(--sidebar-width);
+            max-height: 100vh;
+            min-height: 0;
+            background: white;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 5px 0 30px rgba(0,0,0,0.05);
+            z-index: 10;
         }
 
         .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
@@ -164,28 +172,49 @@
         }
         input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
 
-        /* ACTION BUTTONS */
-        .btn-generate { 
-            background: var(--primary); color: white; border: none; padding: 15px; width: 100%; 
-            border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 15px; 
-            box-shadow: 0 5px 15px rgba(15, 23, 42, 0.2); transition: 0.2s;
+        /* ACTION BUTTONS — advanced, consistent look */
+        .action-row { display: flex; gap: 8px; margin-top: 14px; align-items: stretch; flex-wrap: wrap; }
+        .btn-generate {
+            flex: 1; min-width: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; border: none;
+            padding: 12px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25); transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
         }
-        .btn-generate:hover { transform: translateY(-2px); }
+        .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3); }
 
-        .btn-row { display: flex; gap: 10px; margin-top: 15px; }
-        .btn-small { flex: 1; padding: 12px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.2s; }
-        .btn-small:hover { opacity: 0.9; }
+        .btn-action {
+            flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            border: 1px solid rgba(0,0,0,0.08); cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 6px; color: white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .btn-action:hover { transform: translateY(-1px); opacity: 0.95; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+        .btn-action.save-tpl { background: linear-gradient(135deg, #d4af37 0%, #b8962e 100%); color: #0f172a; }
+        .btn-action.print { background: linear-gradient(135deg, #475569 0%, #334155 100%); }
+        .btn-action.mail { background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%); color: #0f172a; }
+        .btn-action.pdf { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+        .btn-action.word { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+
+        .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-small { flex: 1; padding: 10px 12px; border: none; border-radius: 8px; color: white; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .btn-small:hover { opacity: 0.95; transform: translateY(-1px); }
 
         /* HISTORY LIST */
-        .history-item { 
-            background: white; padding: 15px; margin-bottom: 10px; 
-            border-left: 4px solid var(--gold); border-radius: 6px; 
+        .history-item {
+            background: white; padding: 15px; margin-bottom: 10px;
+            border-left: 4px solid var(--gold); border-radius: 6px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s;
             position: relative;
         }
         .history-item:hover { transform: translateX(5px); }
+        .history-item .hist-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+        .history-item .hist-btn { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .history-item .hist-btn-fav { background: #fef3c7; color: #b45309; }
+        .history-item .hist-btn-fav.active { background: #f59e0b; color: white; }
+        .history-item .hist-btn-del { background: #fee2e2; color: #dc2626; }
+        .history-item .hist-btn:hover { opacity: 0.9; transform: scale(1.02); }
         .status-badge {
-            position: absolute; top: 10px; right: 10px; font-size: 10px; 
+            position: absolute; top: 10px; right: 10px; font-size: 10px;
             padding: 3px 8px; border-radius: 10px; background: #f1f5f9; color: #64748b;
         }
 
@@ -193,6 +222,30 @@
         .sidebar-footer { margin-top: auto; padding-top: 30px; text-align: center; border-top: 1px solid #eee; }
         .architect-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
         .architect-val { color: var(--gold); font-weight: bold; font-size: 12px; }
+
+        /* Template cards & modal */
+        .template-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+        .template-card {
+            background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
+            padding: 8px 10px; font-size: 11px; cursor: pointer; transition: 0.2s;
+            max-width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .template-card:hover { background: #e2e8f0; border-color: var(--primary); }
+        .template-card .template-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .template-card .template-del { background: none; border: none; color: #dc2626; cursor: pointer; padding: 2px 6px; font-size: 12px; }
+        .template-card .template-del:hover { opacity: 0.8; }
+        .template-modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+            z-index: 10000; align-items: center; justify-content: center;
+        }
+        .template-modal-overlay.show { display: flex; }
+        .template-modal-box {
+            background: white; padding: 20px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 90%; max-width: 340px;
+        }
+        .template-modal-box h4 { margin: 0 0 12px 0; font-size: 14px; color: var(--primary); }
+        .template-modal-box input { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        .template-modal-box .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
         /* =========================================
            4. VOICE BUTTON (FLOATING J.A.R.V.I.S)
@@ -243,85 +296,182 @@
     overflow-y: auto;       /* Scroll allow karega */
     }
  
-        #a4-paper {
-            width: 210mm; min-height: 297mm;
-            background: white; padding: 15mm 20mm;
-            box-sizing: border-box; position: relative;
-            font-family: 'Times New Roman', serif; font-size: 12pt;
-            line-height: 1.15; /* <-- CHANGE: Pehle 1.5 tha, ab tight kiya hai */
-            color: black;
-            box-shadow: 0 0 50px rgba(0,0,0,0.5);
-        }
-
-        /* === NEW: Paragraph Gap Fix (Isse Print kharab nahi hoga) === */
-        #letter-body p {
-            margin-top: 0px;
-            margin-bottom: 8px; /* <-- Paragraphs ke beech ka gap kam kiya */
-            line-height: 1.2;
-        }
-
-        /* WATERMARK LAYERS */
-        #wm-image-layer {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 60%; height: 60%; background-repeat: no-repeat; background-position: center; 
-            background-size: contain; opacity: 0.1; pointer-events: none; z-index: 0;
-        }
-        #wm-text-layer {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
-            font-size: 80px; font-weight: bold; color: rgba(0,0,0,0.08); 
-            white-space: nowrap; pointer-events: none; display: none; z-index: 0; text-transform: uppercase;
-        }
-
-        /* FOOTER BRANDING ON PAPER */
-        .paper-dev-footer {
-            position: absolute; bottom: 5mm; right: 10mm; 
-            font-size: 9px; color: #cbd5e1; font-family: 'Segoe UI', sans-serif;
-        }
-
         /* =========================================
-           6. PRINT & UTILS
-           ========================================= */
-        .loader-container { display: none; text-align: center; margin-top: 20px; }
-        .typing-text { 
-            font-family: 'Courier New', monospace; font-weight: bold; color: var(--primary); 
-            font-size: 12px; animation: blink 1s infinite; 
-        }
+   6. NEW MULTI-PAGE DOCUMENT STYLE
+   ========================================= */
 
-        /* 🔥 PRINT FIX (100% WORKING) 🔥 */
-      /* Dropdown Color Fix */
+/* Main Container: Ye sare pages ko ek line me rakhega */
+#document-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px; /* Pages ke beech gap */
+    padding-bottom: 50px;
+    width: 100%;
+}
+
+/* Page Design (Class based for Multi-Page) */
+/* (Ye apka purana #a4-paper style hai, bas ab class ban gaya) */
+/* --- PAGE CONTAINER (Gap Fix) --- */
+.print-page {
+    width: 210mm;
+    min-height: 297mm; /* Fixed Height ki jagah min-height safe hai */
+    
+    /* PADDING FIX: Niche (Bottom) ki padding 15mm se 5mm kar di */
+    /* Sequence: Top(15mm) Right(20mm) Bottom(5mm) Left(20mm) */
+    padding: 15mm 20mm 5mm 20mm; 
+    
+    background: white;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    margin: 20px auto;
+    border: 1px solid #ddd;
+    color: black;
+    overflow: hidden; 
+}
+
+/* --- Content area: flex-grow so blank space is clickable; no extra height for pagination --- */
+.letter-content-wrap {
+    flex-grow: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    cursor: text;
+}
+
+/* --- LETTER BODY (Signature Content ke sath rahega) --- */
+.letter-body {
+    /* Height Auto rakha hai taaki Signature content se chipka rahe */
+    height: auto;
+
+    /* Formatting settings (Jo aapne confirm ki thi) */
+    font-family: 'Times New Roman', serif;
+    font-size: 12pt;
+    line-height: 1.15;
+    text-align: justify;
+    color: #000;
+    padding: 0 5px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+
+    /* Niche thoda margin taaki signature ekdum border par na chipke */
+    margin-bottom: 10px;
+}
+
+/* --- Paragraphs (Formatting) --- */
+.letter-body p {
+    margin-top: 0px;
+    margin-bottom: 6px;    
+    padding: 0;
+}
+
+/* --- Lists --- */
+.letter-body ul, .letter-body ol {
+    margin-top: 4px;
+    margin-bottom: 4px;
+    margin-left: 25px; 
+    padding: 0;
+}
+
+.letter-body li {
+    margin-bottom: 3px; 
+    text-align: justify;
+    padding-left: 5px;
+}
+
+/* --- Enter/Line Breaks --- */
+.letter-body br {
+    display: block;
+    content: ""; 
+    margin-bottom: 2px; 
+}
+/* WATERMARK LAYERS (Converted to Class for All Pages) */
+.wm-image-layer {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 60%; height: 60%; 
+    background-repeat: no-repeat; background-position: center; 
+    background-size: contain; 
+    opacity: 0.1; 
+    pointer-events: none; z-index: 0;
+}
+
+.wm-text-layer {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
+    font-size: 80px; font-weight: bold; color: rgba(0,0,0,0.08); 
+    white-space: nowrap; pointer-events: none; display: none; z-index: 0; text-transform: uppercase;
+}
+
+/* FOOTER BRANDING (Preserved) */
+.paper-dev-footer {
+    position: absolute; bottom: 5mm; right: 10mm; 
+    font-size: 9px; color: #cbd5e1; font-family: 'Segoe UI', sans-serif;
+}
+
+/* --- [SAVED FEATURES - LOADER & DROPDOWN] --- */
+/* Ye code maine wapas jod diya hai taaki kuch miss na ho */
+.loader-container { display: none; text-align: center; margin-top: 20px; }
+.typing-text { 
+    font-family: 'Courier New', monospace; font-weight: bold; color: var(--primary); 
+    font-size: 12px; animation: blink 1s infinite; 
+}
+
+/* Dropdown Color Fix (Preserved) */
 select.login-input option {
     background: #1e293b;
     color: white;
 }
-/* --- PRINT MAGIC CODE --- */
+
+/* 🔥 NEW PRINT FIX (MULTI-PAGE SUPPORT) 🔥 */
+/* 🔥 FINAL PRINT FIX (No Gaps, Perfect Align) 🔥 */
 @media print {
-  /* 1. सब कुछ छुपा दो */
+  /* 1. Sab kuch chupao */
   body * {
     visibility: hidden;
   }
 
-  /* 2. सिर्फ 'a4-paper' (आपका लेटर) को दिखाओ */
-  #a4-paper, #a4-paper * {
+  /* 2. Container aur uske andar ka sab kuch dikhao */
+  #document-container, #document-container * {
     visibility: visible;
   }
 
-  /* 3. इसे पन्ने पर सेट करो */
-  #a4-paper {
+  /* 3. Container ko 'Block' banao (Flex hatao) taaki Gap na aaye */
+  #document-container {
+    display: block !important; /* Flex hataya */
+    gap: 0 !important;         /* Gap hataya */
     position: absolute;
     left: 0;
     top: 0;
-    width: 100%;
     margin: 0;
     padding: 0;
-    background: white;
-    box-shadow: none !important; /* परछाई हटाओ */
+    width: 100%;
+    height: auto;
+    background: none;
+    overflow: visible !important;
   }
 
-  /* 4. बटन्स को प्रिंट में मत आने दो */
-  button, .no-print {
+  /* 4. Page Break Fix */
+  .print-page {
+    margin: 0 !important;
+    padding: 0 !important; /* Padding adjust kar sakte hain agar katre */
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always !important; /* Har page ke baad break */
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    
+    /* Height Auto rakhein taaki content kate nahi */
+    height: auto !important; 
+    min-height: 297mm;
+  }
+
+  /* 5. Buttons Wagarah Chupao */
+  button, .no-print, .editor-toolbar, .preview-area::-webkit-scrollbar, .loader-container, .remove-btn {
     display: none !important;
   }
-}  
+}
 /* === 1. NEW LOGIN DESIGN (Photo 1) === */
 #login-screen {
     position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
@@ -478,6 +628,33 @@ select.login-input option {
     min-height: 200px;
 }
 
+/* Sender details editable — no visible border/outline */
+.paper-name, .paper-desig {
+    outline: none;
+    cursor: text;
+    display: inline-block;
+    min-width: 1em;
+}
+.paper-name:focus, .paper-desig:focus,
+[contenteditable="true"]:focus {
+    outline: none !important;
+    border: none !important;
+}
+
+/* Prevent empty contenteditable from collapsing (caret still visible) */
+[contenteditable="true"]:empty:before {
+    content: "\feff";
+    display: inline-block;
+}
+
+/* Print/PDF: no focus outline on editable elements */
+@media print {
+    .paper-name, .paper-desig, [contenteditable="true"] {
+        outline: none !important;
+        border: none !important;
+    }
+}
+
 /* === 4. PRINT SAFETY (Toolbar Hide) === */
 @media print {
     .editor-toolbar, .no-print { display: none !important; }
@@ -490,7 +667,8 @@ select.login-input option {
     </style>
 </head>
 <body>
-    <div id="google-profile" style="position: fixed; top: 10px; right: 10px; z-index: 99999; background: white; padding: 6px 12px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; font-family: sans-serif;">
+    <!-- <div id="google-profile" style="position: fixed; top: 10px; right: 10px; z-index: 99999; background: white; padding: 6px 12px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; font-family: sans-serif;"> -->
+        <div id="google-profile" style="position: fixed; top: 10px; right: 10px; z-index: 99999; background: white; padding: 6px 12px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: none; align-items: center; gap: 8px; border: 1px solid #ddd; font-family: sans-serif;">
 
         <img id="g-photo" src="" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
         <div style="display: flex; flex-direction: column; line-height: 1.1;">
@@ -514,7 +692,10 @@ select.login-input option {
                 <i class="fas fa-train" style="font-size: 28px; color: #2563eb;"></i>
             </div>
 
-            <h2 style="color: #1e293b; margin: 0 0 5px 0; font-family: 'Playfair Display', serif; font-size: 24px; text-align: center;">Railway Office System</h2>
+            <!-- <h2 style="color: #1e293b; margin: 0 0 5px 0; font-family: 'Playfair Display', serif; font-size: 24px; text-align: center;">DocuMitra AI</h2> -->
+             <h2 style="font-family: sans-serif; font-size: 32px; text-align: center; font-weight: 800; margin-top: 10px;">
+    <span style="color: #0f3460;">Docu</span><span style="color: #00e0ff;">Mitra AI</span>
+</h2>
             <p style="color: #64748b; font-size: 12px; margin-bottom: 25px; text-align: center;">PSG ULTIMATE OFFICE AUTOMATION</p>
 
             <div style="display: flex; background: #f1f5f9; padding: 4px; border-radius: 8px; margin-bottom: 20px;">
@@ -535,7 +716,7 @@ select.login-input option {
 
                 <input type="email" id="login_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 <input type="password" id="login_pass" class="login-input" placeholder="Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <button class="btn-login" onclick="emailLogin()" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                <button class="btn-login" onclick="emailLogin(event)" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
     Login Securely
 </button>
             </div>
@@ -599,28 +780,30 @@ select.login-input option {
     </div>
     
     <div style="display: flex; gap: 5px;">
-        <button type="button" onclick="setDocType(this, 'Letter')" class="doc-type-btn active-doc" 
+        <button type="button" data-doctype="Letter" onclick="setDocType(this, 'Letter')" class="doc-type-btn active-doc"
             style="flex: 1; padding: 8px 5px; border: 1px solid #0f172a; background: #0f172a; color: white; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
             <i class="fas fa-envelope-open-text"></i> Letter
         </button>
 
-        <button type="button" onclick="setDocType(this, 'Memo')" class="doc-type-btn" 
+        <button type="button" data-doctype="Memo" onclick="setDocType(this, 'Memo')" class="doc-type-btn"
             style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
             <i class="fas fa-file-alt"></i> Memo
         </button>
 
-        <button type="button" onclick="setDocType(this, 'Note')" class="doc-type-btn" 
+        <button type="button" data-doctype="Note" onclick="setDocType(this, 'Note')" class="doc-type-btn"
             style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
             <i class="fas fa-sticky-note"></i> Note
         </button>
 
-        <button type="button" onclick="setDocType(this, 'Proposal')" class="doc-type-btn" 
+        <button type="button" data-doctype="Proposal" onclick="setDocType(this, 'Proposal')" class="doc-type-btn"
             style="flex: 1; padding: 8px 5px; border: 1px solid #cbd5e1; background: white; color: #64748b; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.2s;">
             <i class="fas fa-project-diagram"></i> Proposal
         </button>
     </div>
     
     <input type="hidden" id="currentDocType" value="Letter">
+    <label style="font-size:10px; font-weight:bold; display:block; margin-top:8px; margin-bottom:4px;">Or custom format / tone:</label>
+    <input type="text" id="customDocType" placeholder="Or type custom format (e.g., News Report, Love Letter, Police FIR, Press Release)" style="width:100%; padding:8px; margin-bottom:0; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box;">
 </div>
 
 <script>
@@ -683,8 +866,23 @@ function toggleManualInput() {
                 <option value="Hindi">🇮🇳 Hindi</option>
                 <option value="Hinglish">🗣️ Hinglish</option>
                 <option value="Sanskrit">🕉️ Sanskrit</option>
+                <option value="Bengali">Bengali</option>
                 <option value="Gujarati">Gujarati</option>
+                <option value="Kannada">Kannada</option>
+                <option value="Malayalam">Malayalam</option>
                 <option value="Marathi">Marathi</option>
+                <option value="Odia">Odia</option>
+                <option value="Punjabi">Punjabi</option>
+                <option value="Tamil">Tamil</option>
+                <option value="Telugu">Telugu</option>
+                <option value="Urdu">Urdu</option>
+                <option value="Arabic">Arabic</option>
+                <option value="French">French</option>
+                <option value="German">German</option>
+                <option value="Spanish">Spanish</option>
+                <option value="Portuguese">Portuguese</option>
+                <option value="Chinese">Chinese</option>
+                <option value="Japanese">Japanese</option>
             </select>
         </div>
         <div style="flex:1;">
@@ -707,6 +905,12 @@ function toggleManualInput() {
             <option value="complaint">😡 Official Complaint</option>
             <option value="cl">🚂 CL Application (Rly)</option>
         </select>
+    </div>
+    <div class="templates-section" style="margin-top:12px;">
+        <div style="font-size:10px; font-weight:bold; color:var(--primary); margin-bottom:6px;">Templates (click to fill)</div>
+        <div id="system-templates" class="template-cards"></div>
+        <div style="font-size:10px; font-weight:bold; color:#64748b; margin:10px 0 6px 0;">My Templates</div>
+        <div id="my-templates" class="template-cards"></div>
     </div>
 </div>
 
@@ -737,6 +941,8 @@ function toggleManualInput() {
                     <input id="shopCode" value="632" placeholder="Code">
                 </div>
                 <input id="letterDate" type="date" title="Leave empty for Today's Date">
+                <label style="font-size:10px; font-weight:bold; display:block; margin-top:8px; margin-bottom:4px;">Manual Letter No. (optional)</label>
+                <input id="manualLetterNo" type="text" placeholder="e.g. E/632/GEN/26/01/99" style="margin-bottom:0;" title="Leave blank for auto-increment">
 
                 <span class="label-head">3. Letter Content (Voice Enabled)</span>
                 <div style="text-align: right; margin-top: -20px; margin-bottom: 10px;">
@@ -776,22 +982,33 @@ function toggleManualInput() {
                 <input id="enclosures" placeholder="Enclosures (e.g. Report A)">
                 <input id="copyTo" placeholder="Copy To (e.g. DRM, Sr. DEE)">
 
-                <button id="generateBtn" class="btn-generate" onclick="generateLetter()">✨ GENERATE & SAVE</button>
-                
+                <div class="action-row">
+                    <button id="generateBtn" class="btn-generate" onclick="generateLetter()">✨ Generate & Save</button>
+                    <button type="button" class="btn-action save-tpl" onclick="openSaveTemplateModal()" title="Save current form as template">💾 Save as Template</button>
+                </div>
                 <div class="loader-container" id="loader">
                     <div class="typing-text">PARMAL SINGH GURJAR IS WRITING...</div>
                 </div>
             </div>
 
             <div id="tab-history" class="form-section">
-                <div style="display:flex; gap:5px; margin-bottom:15px;">
-                    <select id="histFilter" onchange="filterHistory()" style="margin-bottom:0;">
-                        <option value="ALL">Show All Folders</option>
+                <span class="label-head">Sort &amp; Filter</span>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;">
+                    <select id="histSort" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;">
+                        <option value="newest">Date: Newest first</option>
+                        <option value="oldest">Date: Oldest first</option>
+                    </select>
+                    <select id="histFavFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;">
+                        <option value="all">Show All</option>
+                        <option value="favorites">Show Only Favorites</option>
+                    </select>
+                    <select id="histFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:100px;">
+                        <option value="ALL">All Folders</option>
                         <option value="GEN">General</option>
                         <option value="IW">Inward</option>
                         <option value="OW">Outward</option>
                     </select>
-                    <button class="btn-small" style="background:#64748b; flex:0.5;" onclick="loadHistory()">Refresh</button>
+                    <button class="btn-small" style="background:#64748b; flex:0 0 auto;" onclick="loadHistory()">Refresh</button>
                 </div>
                 <div id="history-container">Loading...</div>
             </div>
@@ -808,18 +1025,29 @@ function toggleManualInput() {
 
             <div style="margin-top:auto;">
                 <div class="btn-row">
-                    <button class="btn-small" style="background:#334155;" onclick="window.print()">🖨️ Print</button>
-                    <button class="btn-small" style="background:#eab308; color:black;" onclick="copyAndMail()">📧 Mail</button>
+                    <button type="button" class="btn-action print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                    <button type="button" class="btn-action mail" onclick="copyAndMail()"><i class="fas fa-envelope"></i> Mail</button>
                 </div>
                 <div class="btn-row">
-                    <button class="btn-small" style="background:#ef4444;" onclick="downloadPDF()">⬇ PDF</button>
-                    <button class="btn-small" style="background:#2563eb;" onclick="downloadWord()">📝 Word (Fix)</button>
+                    <button type="button" class="btn-action pdf" onclick="downloadPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button type="button" class="btn-action word" onclick="downloadWord()"><i class="fas fa-file-word"></i> Word</button>
                 </div>
             </div>
 
             <div class="sidebar-footer">
                 <div class="architect-label">System Architect</div>
                 <div class="architect-val">PARMAL SINGH GURJAR</div>
+            </div>
+        </div>
+
+        <div id="template-modal-overlay" class="template-modal-overlay">
+            <div class="template-modal-box">
+                <h4>Save as Quick Template</h4>
+                <input type="text" id="template-modal-title" placeholder="Template name (e.g. Weekly Report)">
+                <div class="modal-actions">
+                    <button type="button" class="btn-small" style="background:#94a3b8;" onclick="closeSaveTemplateModal()">Cancel</button>
+                    <button type="button" class="btn-small" style="background:var(--gold); color:#0f172a;" onclick="saveTemplateFromModal()">Save</button>
+                </div>
             </div>
         </div>
 
@@ -842,42 +1070,40 @@ function toggleManualInput() {
     <button class="tool-btn-adv" onclick="formatDoc('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
     <button class="tool-btn-adv" onclick="formatDoc('undo')" title="Undo"><i class="fas fa-undo"></i></button>
 </div>
-            <div id="a4-paper">
-               <div id="wm-image-layer" class="locked-layer"></div>
-                <div id="wm-text-layer" class="locked-layer"></div>
-
-                <div style="position:relative; z-index:1;">
-                    <div style="text-align:center; margin-bottom:20px;">
-                        <img id="paper-logo" src="" style="max-height:80px; display:none; margin-bottom:5px;">
-                        <h3 id="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
-                    </div>
-
-                <div contenteditable="true" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
-                    <span id="out-no">No: E/632/GEN/../..</span>
-                    <span id="out-date">Date: --/--/----</span>
-                </div> <div id="letter-body" contenteditable="true" ...>
-
-                    <div id="letter-body" contenteditable="true" style="text-align: justify; padding: 10px; min-height: 400px;">
-                        <p style="text-align:center; color:#94a3b8; margin-top:100px;">
-                            <i>Waiting for input...</i>
-                        </p>
-                    </div>
+            <div id="document-container">
+        
+        <div class="print-page" id="page-1">
             
+            <div class="wm-image-layer"></div>
+            <div class="wm-text-layer"></div>
 
-                    <div id="extras-block" style="margin-top:40px; font-size:11pt; display:none;">
-                        <div id="out-encl" style="margin-bottom:5px;"></div>
-                        <div id="out-copy"></div>
-                    </div>
-                        <div id="sig-block" style="margin-top: 50px; text-align: right; display: none; padding-right: 20px;">
-                            <b id="paper-name" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
-                            <i id="paper-desig" style="font-size: 13px;"></i>
-                        </div>
+            <div style="text-align:center; margin-bottom:20px;">
+                <img id="paper-logo" class="paper-logo" src="" style="max-height:80px; display:none; margin-bottom:5px;">
+                <h3 id="paper-dept" class="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
+            </div>
 
-                    <div class="paper-dev-footer">
-                        Developed by PSG
-                    </div>
+            <div contenteditable="true" class="meta-row" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
+                <span id="out-no">No: E/632/GEN/../..</span>
+                <span id="out-date">Date: --/--/----</span>
+            </div>
+
+            <div class="letter-content-wrap">
+                <div id="letter-body" class="letter-body" contenteditable="true" style="outline: none;">
+                    <p style="text-align:center; color:#94a3b8; margin-top: 100px;">
+                        <i>Waiting for content...</i>
+                    </p>
                 </div>
             </div>
+
+            <div id="sig-block" class="signature-section" style="margin-top: 50px; text-align: right; padding-right: 20px;">
+                    <br><br><br>
+                    <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
+                    <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
+            </div>
+            
+            <div class="paper-dev-footer">Developed by PSG</div>
+        </div>
+    </div>
         </div>
     </div>
 
@@ -916,7 +1142,7 @@ function toggleManualInput() {
         // --- FINAL SAFE LOGIN (With 0.5s Animation) ---
     // --- FINAL CINEMATIC LOGIN LOGIC (Safe & Premium) ---
     // --- FINAL CINEMATIC LOGIN LOGIC (Safe & Premium) ---
-    window.emailLogin = async () => {
+    /* window.emailLogin = async () => {
         console.log("🚀 Login Process Started..."); 
         
         // 1. Inputs Uthao
@@ -981,7 +1207,68 @@ function toggleManualInput() {
             
             statusEl.innerText = "❌ Login Failed: " + e.message;
         }
-    };
+    }; */
+    window.emailLogin = async (event) => {
+
+    /* 🔥 PAGE RELOAD ROKO */
+    if (event) event.preventDefault();
+    const email = document.getElementById('login_email').value.trim();
+    const pass  = document.getElementById('login_pass').value.trim();
+    const statusEl = document.getElementById('login-status');
+
+    const loader = document.getElementById('brand-loader');
+    const loaderText = document.getElementById('loader-text');
+
+    if (!email || !pass) {
+        statusEl.innerText = "⚠️ Please enter Email & Password";
+        return;
+    }
+
+    statusEl.innerText = "";
+
+    /* ✅ SHOW LOADER (IMPORTANT FIX) */
+    loader.style.display = "flex";
+    loader.style.opacity = "1";
+    loaderText.innerText = "VERIFYING CREDENTIALS...";
+    loaderText.style.color = "white";
+
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: email,
+                password: pass
+            })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || "Invalid Email or Password");
+        }
+
+        /* ✅ SUCCESS */
+        loaderText.innerText = "✅ ACCESS GRANTED";
+        loaderText.style.color = "#d4af37";
+
+        setTimeout(() => {
+            handleSuccess(data.user);
+        }, 1500);
+
+    } catch (err) {
+        console.error(err);
+
+        /* ❌ HIDE LOADER SMOOTHLY */
+        loader.style.opacity = "0";
+        setTimeout(() => {
+            loader.style.display = "none";
+        }, 500);
+
+        statusEl.innerText = "❌ Login Failed: " + err.message;
+    }
+};
+
 
         function logout() { location.reload(); }
 
@@ -995,6 +1282,7 @@ function toggleManualInput() {
             if(tab === 'new') {
                 document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
                 document.getElementById('tab-new').classList.add('active');
+                if (typeof loadTemplates === 'function') loadTemplates();
             } else if(tab === 'history') {
                 document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
                 document.getElementById('tab-history').classList.add('active');
@@ -1016,7 +1304,7 @@ function toggleManualInput() {
             const file = document.getElementById('logoInput').files[0];
             if(file) { const r = new FileReader(); r.onload = e => { document.getElementById('paper-logo').src = e.target.result; document.getElementById('paper-logo').style.display='inline-block'; }; r.readAsDataURL(file); }
         }
-        function loadWatermarkImg() {
+        /* function loadWatermarkImg() {
             const file = document.getElementById('wmImgInput').files[0];
             if(file) { 
                 const r = new FileReader(); r.onload = e => { 
@@ -1037,7 +1325,7 @@ function toggleManualInput() {
             } else {
                 document.getElementById('wm-text-layer').style.display = 'none';
             }
-        }
+        } */
 
         // ==========================================
         // 4. SIGNATURE BANK LOGIC
@@ -1092,8 +1380,102 @@ function applyTemplate() {
     if(val === 'complaint') box.value = "Complaint regarding poor quality of food served in the canteen/pantry car.";
 }
 
+        // ==========================================
+        // 5b. TEMPLATES (Load, Apply, Save, Delete)
+        // ==========================================
+        async function loadTemplates() {
+            let userId = null;
+            try {
+                const stored = localStorage.getItem('user');
+                if (stored) { const p = JSON.parse(stored); userId = p._id; }
+            } catch (e) {}
+            const res = await fetch('/api/templates?userId=' + (userId || ''));
+            const data = await res.json().catch(() => ({ system: [], mine: [] }));
+            const sysEl = document.getElementById('system-templates');
+            const myEl = document.getElementById('my-templates');
+            if (!sysEl || !myEl) return;
+            sysEl.innerHTML = '';
+            myEl.innerHTML = '';
+            (data.system || []).forEach(t => {
+                const card = document.createElement('div');
+                card.className = 'template-card';
+                card.innerHTML = '<span class="template-title">' + (t.title || '') + '</span>';
+                card.onclick = (e) => { e.stopPropagation(); applyTemplateFromCard(t); };
+                sysEl.appendChild(card);
+            });
+            (data.mine || []).forEach(t => {
+                const card = document.createElement('div');
+                card.className = 'template-card';
+                card.innerHTML = '<span class="template-title">' + (t.title || '') + '</span><button type="button" class="template-del" title="Delete template" onclick="event.stopPropagation(); deleteTemplate(\'' + t._id + '\')">🗑</button>';
+                card.onclick = (e) => { if (!e.target.classList.contains('template-del')) applyTemplateFromCard(t); };
+                myEl.appendChild(card);
+            });
+        }
+
+        function applyTemplateFromCard(t) {
+            if (document.getElementById('subject')) document.getElementById('subject').value = t.subject || '';
+            if (document.getElementById('roughPoints')) document.getElementById('roughPoints').value = t.roughPoints || '';
+            const docType = (t.docType || 'Letter').trim();
+            const standard = ['Letter', 'Memo', 'Note', 'Proposal'];
+            if (standard.indexOf(docType) !== -1) {
+                if (document.getElementById('currentDocType')) document.getElementById('currentDocType').value = docType;
+                if (document.getElementById('customDocType')) document.getElementById('customDocType').value = '';
+                document.querySelectorAll('.doc-type-btn').forEach(b => { b.style.background = 'white'; b.style.color = '#64748b'; b.style.borderColor = '#cbd5e1'; b.classList.remove('active-doc'); });
+                const targetBtn = document.querySelector('.doc-type-btn[data-doctype="' + docType + '"]');
+                if (targetBtn) { targetBtn.style.background = '#0f172a'; targetBtn.style.color = 'white'; targetBtn.style.borderColor = '#0f172a'; targetBtn.classList.add('active-doc'); }
+            } else {
+                if (document.getElementById('currentDocType')) document.getElementById('currentDocType').value = 'Letter';
+                if (document.getElementById('customDocType')) document.getElementById('customDocType').value = docType;
+                document.querySelectorAll('.doc-type-btn').forEach(b => { b.style.background = 'white'; b.style.color = '#64748b'; b.style.borderColor = '#cbd5e1'; b.classList.remove('active-doc'); });
+                const first = document.querySelector('.doc-type-btn');
+                if (first) { first.style.background = '#0f172a'; first.style.color = 'white'; first.style.borderColor = '#0f172a'; first.classList.add('active-doc'); }
+            }
+            if (document.getElementById('smartTemplate')) document.getElementById('smartTemplate').value = '';
+        }
+
+        function openSaveTemplateModal() {
+            document.getElementById('template-modal-title').value = '';
+            document.getElementById('template-modal-overlay').classList.add('show');
+        }
+        function closeSaveTemplateModal() {
+            document.getElementById('template-modal-overlay').classList.remove('show');
+        }
+        async function saveTemplateFromModal() {
+            const title = (document.getElementById('template-modal-title').value || '').trim();
+            if (!title) { alert('Please enter a template name.'); return; }
+            const docType = document.getElementById('currentDocType') ? document.getElementById('currentDocType').value : 'Letter';
+            const customEl = document.getElementById('customDocType');
+            const effectiveDocType = (customEl && customEl.value.trim()) ? customEl.value.trim() : docType;
+            let userId = null;
+            try { const s = localStorage.getItem('user'); if (s) userId = JSON.parse(s)._id; } catch (e) {}
+            const payload = {
+                userId,
+                title,
+                docType: effectiveDocType,
+                subject: document.getElementById('subject') ? document.getElementById('subject').value : '',
+                roughPoints: document.getElementById('roughPoints') ? document.getElementById('roughPoints').value : ''
+            };
+            try {
+                const res = await fetch('/api/templates/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.success) { closeSaveTemplateModal(); loadTemplates(); alert('Template saved!'); }
+                else alert(data.message || 'Failed to save.');
+            } catch (e) { alert('Request failed.'); }
+        }
+        async function deleteTemplate(id) {
+            if (!id || !confirm('Delete this template?')) return;
+            let userId = '';
+            try { const s = localStorage.getItem('user'); if (s) userId = JSON.parse(s)._id; } catch (e) {}
+            try {
+                const res = await fetch('/api/templates/' + id + '?userId=' + encodeURIComponent(userId), { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) loadTemplates();
+                else alert(data.message || 'Could not delete.');
+            } catch (e) { alert('Request failed.'); }
+        }
+
 // --- NEW GENERATE FUNCTION (AI BRAIN) ---
-async function generateLetter() {
+/* async function generateLetter() {
     // Sender Name Logic (Optional)
 let sender = document.getElementById('senderName').value;
 // Agar user ne naam nahi likha, to system default use karega (Alert nahi aayega)
@@ -1268,13 +1650,13 @@ if (!sender || sender.trim() === "") {
         if (!sigBlock) {
             sigBlock = document.createElement('div');
             sigBlock.id = 'sig-block';
+            sigBlock.className = 'signature-section';
             sigBlock.style.marginTop = '50px';
             sigBlock.style.textAlign = 'right';
             sigBlock.style.paddingRight = '20px';
             sigBlock.innerHTML = `
-                
-                <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
-                <i id="paper-desig" style="font-size: 13px;"></i>
+                <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;"></b><br>
+                <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
             `;
             // Paper ke end me jod do
             const paper = document.getElementById('a4-paper');
@@ -1301,6 +1683,176 @@ if (!sender || sender.trim() === "") {
         alert("Server Error: " + e.message);
         const loader = document.getElementById('loader');
         stopLoading(); // Animation OFF (Error case)
+    }
+} */
+async function generateLetter() {
+    // --- [PART 1: DATA GATHERING] ---
+    
+    // Sender Name Logic (Updated)
+    let sender = document.getElementById('senderName').value;
+    // Note: Hum yahan default value set nahi karenge taaki baad me override check kar sakein
+
+    if(typeof startLoading === "function") startLoading(); 
+
+    const org = document.getElementById('orgType').value;
+    const lang = document.getElementById('letterLang').value;
+    const tone = document.getElementById('letterTone').value;
+    const points = document.getElementById('roughPoints').value;
+    const docInput = document.getElementById('currentDocType');
+    const docType = docInput ? docInput.value : "Letter";
+    const customDocTypeEl = document.getElementById('customDocType');
+    const customDocTypeValue = customDocTypeEl ? customDocTypeEl.value.trim() : '';
+    const effectiveDocType = customDocTypeValue ? customDocTypeValue : docType;
+
+    // --- [AI INSTRUCTIONS: RESET TO SIMPLE & STRUCTURED] ---
+    const aiInstructions = `[SYSTEM: You are a ${org} Officer. DRAFT A FORMAL ${effectiveDocType.toUpperCase()}. 
+    Format: Use Standard Official Structure with Numbered Points (1, 2, 3) and Sub-points (a, b). 
+    CRITICAL: Write in a COMPACT manner. Do NOT add empty lines between items. 
+    Language: ${lang}. Tone: ${tone}.] 
+    USER REQUEST: ${points}`;
+
+    const manualNoEl = document.getElementById('manualLetterNo');
+    const manualLetterNoValue = manualNoEl ? manualNoEl.value.trim() : '';
+
+    const payload = {
+        docType: effectiveDocType,
+        customDocType: customDocTypeValue,
+        language: lang,
+        userId: (typeof CURRENT_USER_ID !== 'undefined') ? CURRENT_USER_ID : null,
+        senderName: sender,
+        designation: document.getElementById('designation').value,
+        receiverName: document.getElementById('receiverName').value,
+        receiverAddress: document.getElementById('receiverAddress').value,
+        subject: document.getElementById('subject').value,
+        reference: document.getElementById('reference').value,
+        roughPoints: aiInstructions,
+        folder: document.getElementById('folder').value,
+        shopCode: document.getElementById('shopCode').value,
+        userDate: document.getElementById('letterDate').value,
+        manualLetterNo: manualLetterNoValue,
+        enclosures: document.getElementById('enclosures').value,
+        copyTo: document.getElementById('copyTo').value
+    };
+
+    try {
+        const storedUserForGen = localStorage.getItem('user');
+        if (storedUserForGen) {
+            const parsedGenUser = JSON.parse(storedUserForGen);
+            payload.userId = parsedGenUser._id; 
+            
+            // --- FIX: NAME OVERWRITE LOGIC ---
+            // Agar user ne input box khali choda hai, TABHI ID wala naam lo
+            if (!sender || sender.trim() === "") {
+                if (parsedGenUser.name) payload.senderName = parsedGenUser.name;
+                else payload.senderName = "Authorized Signatory";
+            }
+            
+            if (parsedGenUser.designation && !payload.designation) {
+                payload.designation = parsedGenUser.designation;
+            }
+        } else {
+             if (!payload.senderName) payload.senderName = "Authorized Signatory";
+        }
+
+        console.log("🚀 Generating for Sender:", payload.senderName);
+
+        // --- SCANNER LOGIC (Preserved) ---
+        const paperElement = document.getElementById('page-1'); 
+        const fullText = paperElement ? paperElement.innerText : "";
+        let realLetterNo = "Draft Mode";
+        let realDate = "Date Missing";
+        const noMatch = fullText.match(/No:\s*([^\s\n]+)/i);
+        if (noMatch && noMatch[1]) realLetterNo = "No: " + noMatch[1].replace("No:", "").trim(); 
+        else { const oldNoEl = document.getElementById('out-no'); if (oldNoEl) realLetterNo = oldNoEl.innerText; }
+        const dateMatch = fullText.match(/Date:\s*([^\s\n]+)/i);
+        if (dateMatch && dateMatch[1]) realDate = dateMatch[1];
+        else { const oldDateEl = document.getElementById('out-date'); if (oldDateEl) realDate = oldDateEl.innerText; }
+        payload.letter_no = realLetterNo;
+        payload.date = realDate;
+        payload.letterNo = realLetterNo;
+
+        // --- API CALL ---
+        const res = await fetch('/api/generate', { 
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Generation Failed");
+
+        // --- UI UPDATE ---
+        const allPages = document.querySelectorAll('.print-page');
+        for (let i = 1; i < allPages.length; i++) allPages[i].remove();
+        const page1 = document.getElementById('page-1');
+
+        // Meta Update
+        const noEl = page1.querySelector('#out-no');
+        const dateEl = page1.querySelector('#out-date');
+        if(noEl) noEl.innerText = "No: " + (data.letterNo || "DRAFT");
+        if(dateEl) dateEl.innerText = "Date: " + (data.letterDate || new Date().toLocaleDateString());
+        
+        // Header
+        const deptHeader = page1.querySelector('.paper-dept');
+        const manualInput = document.getElementById('manual-header-input'); 
+        if(deptHeader) {
+            deptHeader.style.display = 'block';
+            if (org === 'Manual') deptHeader.innerText = manualInput ? manualInput.value : "GOVERNMENT OF INDIA";
+            else if (org === 'None') { deptHeader.innerText = ""; deptHeader.style.display = 'none'; } 
+            else deptHeader.innerText = "GOVERNMENT OF INDIA"; // Default logic simplified for brevity
+        }
+
+        
+       // 4. Letter Body Update (CLEANER FIX)
+        const bodyEl = page1.querySelector('.letter-body');
+        if (bodyEl) {
+            let rawText = data.result || data.generatedText || "";
+
+            // --- MAGIC CLEANER: Extra Gaps Hatao ---
+            // Step 1: Agar lagaatar 2-3 enter hain, to unhe 1 bana do (Gap kam karega)
+            rawText = rawText.replace(/\n\s*\n/g, '\n');
+            
+            // Step 2: Ab New Line ko HTML <br> me badlo
+            let finalHtml = rawText.replace(/\n/g, '<br>');
+
+            bodyEl.innerHTML = finalHtml;
+        }
+
+        // Extras
+        const enclEl = document.getElementById('out-encl'); 
+        if (enclEl) enclEl.innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : "";
+        // --- FINAL MAGIC: PAGINATION & SIGNATURE POSITION ---
+        setTimeout(() => {
+            // 1. Pehle pages set hone do
+            if(typeof checkPagination === "function") checkPagination();
+
+            // 2. Ab check karo Last Page kaunsa hai
+            const pages = document.querySelectorAll('.print-page');
+            const lastPage = pages[pages.length - 1];
+
+            // 3. Signature HTML (contenteditable hardcoded so user can edit)
+            const sigHTML = `
+                <br><br><br>
+                <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">${payload.senderName || 'AUTHORIZED SIGNATORY'}</b><br>
+                <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;">${payload.designation || ''}</i>
+            `;
+
+            // 4. Sabhi pages se signature saaf karo (Taaki duplicate na ho)
+            document.querySelectorAll('.signature-section').forEach(el => el.innerHTML = "");
+
+            // 5. Sirf LAST PAGE par signature lagao
+            const lastSig = lastPage.querySelector('.signature-section');
+            if(lastSig) {
+                lastSig.innerHTML = sigHTML;
+            }
+
+        }, 800); // Thoda time diya taaki pagination complete ho jaye
+
+    } catch (e) {
+        console.error("Gen Error:", e);
+        alert("Server Error: " + e.message);
+    } finally {
+        if(typeof stopLoading === "function") stopLoading(); 
     }
 }
 
@@ -1335,76 +1887,111 @@ if (!sender || sender.trim() === "") {
 }
 
         function filterHistory() {
-        const filterVal = document.getElementById('histFilter').value; // Dropdown value
+        const filterVal = document.getElementById('histFilter').value;
+        const favVal = document.getElementById('histFavFilter').value;
+        const sortVal = document.getElementById('histSort').value;
         const container = document.getElementById('history-container');
         container.innerHTML = "";
 
-        // --- 1. FILTER FIX (Case-Insensitive) ---
-        // Ab 'General', 'general', 'GENERAL' sab match honge
-        const filtered = filterVal === 'ALL' 
-            ? ALL_HISTORY 
+        // 1. Folder filter (case-insensitive)
+        let filtered = filterVal === 'ALL'
+            ? ALL_HISTORY.slice()
             : ALL_HISTORY.filter(i => (i.folder || "").toUpperCase() === filterVal.toUpperCase());
 
+        // 2. Favorites filter
+        if (favVal === 'favorites') {
+            filtered = filtered.filter(i => i.isFavorite === true);
+        }
+
+        // 3. Sort by date (newest / oldest)
+        filtered.sort((a, b) => {
+            const tA = new Date(a.createdAt || a.generatedAt || 0).getTime();
+            const tB = new Date(b.createdAt || b.generatedAt || 0).getTime();
+            return sortVal === 'oldest' ? tA - tB : tB - tA;
+        });
+
         if (filtered.length === 0) {
-            container.innerHTML = "<p style='text-align:center; color:#94a3b8; font-size:12px; margin-top:20px;'>No records found in " + filterVal + "</p>";
+            const msg = favVal === 'favorites' ? 'No favorites yet.' : 'No records found.';
+            container.innerHTML = "<p style='text-align:center; color:#94a3b8; font-size:12px; margin-top:20px;'>" + msg + "</p>";
             return;
         }
 
-        // --- 2. DISPLAY LOOP ---
+        // 4. Render each item with Letter No, Date, Subject + Favorite & Delete buttons
         filtered.forEach(item => {
             const div = document.createElement('div');
             div.className = 'history-item';
-            
-            // Data Fetching (Har tarah ke spelling check)
-            // Note: Purane letters me data nahi tha, isliye wo 'Draft Mode' hi rahenge.
-            // Naye letters me sahi number aayega.
+
             const letterNo = item.letter_no || item.letterNo || item.autoLetterNo || "Draft Mode";
             const letterDate = item.date || item.formattedDate || "Date Missing";
-            const subject = item.topic || item.subject || item.finalContent || "(No Subject)";
+            const subject = item.topic || item.subject || "(No Subject)";
+            const subjectShort = subject.length > 50 ? subject.substring(0, 50) + "..." : subject;
             const status = item.status || "Draft";
             const folderName = item.folder || "General";
+            const receiverInfo = item.receiver || item.receiverName || "Unknown";
+            const isFav = !!item.isFavorite;
+            const letterId = item._id;
 
-            // --- 3. COLOR CODING (Strictly as per your request) ---
-            let badgeColor = "var(--primary)"; // Default Blue (General)
-            const upperNo = letterNo.toUpperCase();
-            
-            if (upperNo.includes("IW") || upperNo.includes("INWARD")) badgeColor = "#dc2626"; // Red (Inward)
-            if (upperNo.includes("OW") || upperNo.includes("OUTWARD")) badgeColor = "#16a34a"; // Green (Outward)
-            // General ke liye Blue hi rahega
+            let badgeColor = "var(--primary)";
+            const upperNo = String(letterNo).toUpperCase();
+            if (upperNo.includes("IW") || upperNo.includes("INWARD")) badgeColor = "#dc2626";
+            if (upperNo.includes("OW") || upperNo.includes("OUTWARD")) badgeColor = "#16a34a";
 
-            // --- 4. HTML LAYOUT (Letter No & Date Top | Subject Below) ---
-            // --- 4. HTML LAYOUT (Identification Fix: Added Receiver Name) ---
-// Receiver ka naam nikalo (ya Unknown dikhao)
-const receiverInfo = item.receiver || item.receiverName || "Unknown";
-
-div.innerHTML = `
+            div.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #eee; padding-bottom:4px;">
-        <span style="font-weight:bold; font-size:13px; color:${badgeColor}; background:#f8fafc; padding:2px 5px; border-radius:4px;">
-            ${letterNo}
-        </span>
-        <span style="font-size:11px; color:#64748b; font-weight:500;">
-            ${letterDate}
-        </span>
+        <span style="font-weight:bold; font-size:13px; color:${badgeColor}; background:#f8fafc; padding:2px 5px; border-radius:4px;">${letterNo}</span>
+        <span style="font-size:11px; color:#64748b; font-weight:500;">${letterDate}</span>
     </div>
-    
-    <div style="font-size:11px; color:#2563eb; font-weight:bold; margin-bottom:2px;">
-        To: ${receiverInfo}
-    </div>
-
-    <div style="font-size:12px; color:#333; font-weight:600; line-height:1.4; margin-bottom:4px;">
-        Sub: ${subject.length > 50 ? subject.substring(0, 50) + "..." : subject}
-    </div>
-
+    <div style="font-size:11px; color:#2563eb; font-weight:bold; margin-bottom:2px;">To: ${receiverInfo}</div>
+    <div style="font-size:12px; color:#333; font-weight:600; line-height:1.4; margin-bottom:4px;">Sub: ${subjectShort}</div>
     <div style="font-size:10px; color:#94a3b8; display:flex; justify-content:space-between;">
         <span style="text-transform:uppercase;">${folderName}</span>
         <span style="color:${status==='Draft'?'orange':'green'}">${status}</span>
     </div>
+    <div class="hist-actions">
+        <button type="button" class="hist-btn hist-btn-fav ${isFav ? 'active' : ''}" data-letter-id="${letterId}" title="Toggle favorite" aria-label="Favorite">★</button>
+        <button type="button" class="hist-btn hist-btn-del" data-letter-id="${letterId}" title="Remove from history" aria-label="Delete">🗑</button>
+    </div>
 `;
-            
-            div.onclick = () => restoreLetter(item);
+            div.onclick = (e) => {
+                if (e.target.closest('.hist-actions')) return;
+                restoreLetter(item);
+            };
             container.appendChild(div);
         });
+
+        // Attach favorite & delete handlers (one-time delegation could be used; here we attach after render)
+        container.querySelectorAll('.hist-btn-fav').forEach(btn => {
+            btn.addEventListener('click', function(e) { e.stopPropagation(); toggleFavorite(this.getAttribute('data-letter-id')); });
+        });
+        container.querySelectorAll('.hist-btn-del').forEach(btn => {
+            btn.addEventListener('click', function(e) { e.stopPropagation(); softDeleteLetter(this.getAttribute('data-letter-id')); });
+        });
     }
+
+        async function toggleFavorite(letterId) {
+            if (!letterId) return;
+            try {
+                const res = await fetch('/api/letter/favorite', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId }) });
+                const data = await res.json();
+                if (data.success) {
+                    const item = ALL_HISTORY.find(l => l._id === letterId);
+                    if (item) item.isFavorite = data.isFavorite;
+                    filterHistory();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function softDeleteLetter(letterId) {
+            if (!letterId) return;
+            if (!confirm('Remove this letter from your history? You can still access it as admin.')) return;
+            try {
+                const res = await fetch('/api/letter/delete', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId }) });
+                const data = await res.json();
+                if (data.success) {
+                    await loadHistory();
+                } else alert(data.message || 'Failed to remove.');
+            } catch (e) { console.error(e); alert('Request failed.'); }
+        }
 
         function restoreLetter(item) {
             // === 1. RESTORE PREVIEW (PAPER) ===
@@ -1446,13 +2033,13 @@ div.innerHTML = `
                 // Agar dabba gayab ho to wapas banao
                 sigBlock = document.createElement('div');
                 sigBlock.id = 'sig-block';
+                sigBlock.className = 'signature-section';
                 sigBlock.style.marginTop = '50px';
                 sigBlock.style.textAlign = 'right';
                 sigBlock.style.paddingRight = '20px';
                 sigBlock.innerHTML = `
-                    <br>Yours faithfully,<br><br><br>
-                    <b id="paper-name" style="text-transform: uppercase; font-size: 14px;"></b><br>
-                    <i id="paper-desig" style="font-size: 13px;"></i>
+                    <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;"></b><br>
+                    <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
                 `;
                 document.getElementById('a4-paper').appendChild(sigBlock);
             }
@@ -1549,71 +2136,339 @@ div.innerHTML = `
         // ==========================================
         // 8. EXPORT TOOLS
         // ==========================================
-        function copyAndMail() {
-            const b = document.getElementById('a4-paper').innerText;
-            const s = document.getElementById('subject').value;
-            navigator.clipboard.writeText(b).then(() => { 
-                location.href = `mailto:?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`; 
-            });
+        // ==========================================
+//  HELPER FUNCTIONS (UPDATED FOR MULTI-PAGE)
+// ==========================================
+
+
+
+// --- [1. SMART AUTO-PAGINATION] ---
+// ==========================================
+//  HELPER FUNCTIONS (NO-HANG + SMART SIGNATURE)
+// ==========================================
+
+// 1. DEBOUNCING (Site ko Hang hone se bachayega)
+// ==========================================
+//  HELPER FUNCTIONS (SIGNATURE & GAP FIXED)
+// ==========================================
+
+// --- [1. AUTO-PAGINATION & SIGNATURE MOVER] ---
+document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('letter-body')) {
+        checkPagination();
+    }
+});
+
+function checkPagination() {
+    const pages = document.querySelectorAll('.print-page');
+    const MAX_HEIGHT = 960; // A4 text limit
+
+    pages.forEach((page, index) => {
+        const body = page.querySelector('.letter-body');
+        
+        // 1. Agar content limit cross kare, to text aage bhejo
+        if (body.scrollHeight > MAX_HEIGHT) {
+            let nextPage = pages[index + 1];
+            if (!nextPage) { nextPage = createNewPage(); }
+            moveOverflowContent(body, nextPage.querySelector('.letter-body'));
         }
+    });
 
-        // === DOWNLOAD PDF (HINDI FIX) ===
-    function downloadPDF() {
-        const element = document.getElementById('a4-paper');
-        const letterBody = document.getElementById('letter-body');
+    // 2. CHECK KARNE KE BAAD SIGNATURE KO LAST PAGE PAR BHEJO
+    fixSignaturePosition();
+}
 
-        // 1. Hindi Fix: Editing temporarily band karo
-        if (letterBody) letterBody.setAttribute('contenteditable', 'false');
+// --- NEW FUNCTION: SIGNATURE KO LAST PAGE PAR FIX KAREGA ---
+function fixSignaturePosition() {
+    const pages = document.querySelectorAll('.print-page');
+    const lastPage = pages[pages.length - 1]; // Sabse aakhiri page
 
-        // 2. PDF Banao
-        const opt = {
-            margin:       0,
-            filename:     'OFFICIAL_LETTER.pdf',
-            image:        { type: 'jpeg', quality: 0.98 },
-            html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
-            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
+    // Document me signature dhoondo
+    let sig = document.querySelector('.signature-section');
 
-        html2pdf().set(opt).from(element).save().then(() => {
-            // 3. Wapas Editing chalu karo
-            if (letterBody) letterBody.setAttribute('contenteditable', 'true');
-        }).catch(err => {
-            if (letterBody) letterBody.setAttribute('contenteditable', 'true');
-        });
+    // Agar signature galti se delete ho gaya ho, to naya banao
+    if (!sig) {
+        sig = document.createElement('div');
+        sig.className = 'signature-section';
+        sig.id = 'sig-block';
+        sig.style.marginTop = "50px";
+        sig.style.textAlign = "right";
+        sig.style.paddingRight = "20px";
+        sig.innerHTML = `
+            <br><br><br>
+            <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
+            <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
+        `;
     }
 
-        function downloadWord() {
-            const c = document.getElementById("a4-paper").innerHTML;
-            const h = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Doc</title><style>body{font-family:'Times New Roman'; font-size:12pt;}</style></head><body>`;
-            const b = new Blob(['\ufeff', h + c + "</body></html>"], {type:'application/msword'});
-            const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'Letter.doc'; l.click();
-        }
+    // JAADU: Signature ko utha ke Last Page par daal do
+    // (appendChild purani jagah se remove karke nayi jagah daal deta hai)
+    lastPage.appendChild(sig);
+}
 
-        // ... पुराने सारे फंक्शन्स (downloadWord, आदि) के खत्म होने के बाद ...
-   
-  function printLetter() {
-    // 1. लेटर का कंटेंट उठाओ
-    const letterContent = document.getElementById('a4-paper').innerHTML;
+// --- Click on blank space: place cursor at end of content only (no new line, no layout shift) ---
+(function initBlankSpaceClick() {
+    var container = document.getElementById('document-container');
+    if (!container) return;
+
+    function placeCaretAtEnd(el) {
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        try {
+            var sel = window.getSelection();
+            var range = document.createRange();
+            range.selectNodeContents(el);
+            range.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } catch (e) {}
+    }
+
+    function handleBlankSpaceClick(ev) {
+        var page = ev.target.closest('.print-page');
+        if (!page) return;
+        if (ev.target.closest('.letter-body')) return;
+        if (ev.target.closest('.paper-name') || ev.target.closest('.paper-desig')) return;
+        if (ev.target.closest('.meta-row') || ev.target.closest('.paper-dept') || ev.target.closest('.paper-logo') || ev.target.closest('.paper-dev-footer')) return;
+        var body = page.querySelector('.letter-body');
+        if (!body) return;
+        placeCaretAtEnd(body);
+    }
+    container.addEventListener('click', handleBlankSpaceClick);
+})();
+
+// --- Prevent page jump when focusing Sender Name/Designation ---
+(function preventSenderFocusScroll() {
+    var savedScroll = 0;
+    var container = document.querySelector('.preview-area');
+    document.addEventListener('mousedown', function(ev) {
+        if (ev.target.closest('.paper-name') || ev.target.closest('.paper-desig')) {
+            savedScroll = container ? container.scrollTop : 0;
+        }
+    }, true);
+    document.addEventListener('focus', function(ev) {
+        if ((ev.target.closest && (ev.target.closest('.paper-name') || ev.target.closest('.paper-desig'))) && container) {
+            requestAnimationFrame(function() { container.scrollTop = savedScroll; });
+        }
+    }, true);
+})();
+
+function moveOverflowContent(currentBody, nextBody) {
+    let safety = 0;
+    while (currentBody.scrollHeight > 960 && currentBody.lastChild && safety < 100) {
+        // Last line/para ko uthao
+        let node = currentBody.lastChild;
+        
+        // Agle page ke top par daalo
+        if(nextBody.firstChild) {
+            nextBody.insertBefore(node, nextBody.firstChild);
+        } else {
+            nextBody.appendChild(node);
+        }
+        safety++;
+    }
+}
+
+function createNewPage() {
+    const container = document.getElementById('document-container');
+    const pageCount = document.querySelectorAll('.print-page').length + 1;
     
-    // 2. अगर लेटर खाली है तो चेतावनी दो
+    // Page Copy Logic
+    const template = document.querySelector('.print-page').cloneNode(true);
+    template.id = 'page-' + pageCount;
+    
+    // Content Reset
+    template.querySelector('.letter-body').innerHTML = ""; 
+    
+    // Header Elements Hide (Sirf Page 1 par dikhenge)
+    const logo = template.querySelector('.paper-logo');
+    if(logo) logo.style.display = 'none';
+    
+    const dept = template.querySelector('.paper-dept');
+    if(dept) dept.style.display = 'none';
+
+    const metaRow = template.querySelector('.meta-row');
+    if(metaRow) metaRow.style.display = 'none'; 
+
+    // Signature Hatao (Kyunki ye fixSignaturePosition() se add hoga)
+    const sig = template.querySelector('.signature-section');
+    if(sig) sig.remove(); 
+    
+    container.appendChild(template);
+    return template;
+}
+
+// --- [RESTORE LETTER (Updated to trigger Signature Fix)] ---
+function restoreLetter(item) {
+    // 1. Pages Reset
+    const allPages = document.querySelectorAll('.print-page');
+    for (let i = 1; i < allPages.length; i++) allPages[i].remove();
+    const page1 = document.getElementById('page-1');
+
+    // 2. Data Restore
+    const bodyEl = page1.querySelector('.letter-body');
+    if (bodyEl) bodyEl.innerHTML = item.finalContent || item.content || "";
+
+    const noEl = page1.querySelector('#out-no');
+    if (noEl) noEl.innerText = "No: " + (item.letter_no || "E/...");
+
+    const dateEl = page1.querySelector('#out-date');
+    if (dateEl) dateEl.innerText = "Date: " + (item.date || "--/--/----");
+
+    if(document.getElementById('receiverName')) document.getElementById('receiverName').value = item.receiver || "";
+    if(document.getElementById('subject')) document.getElementById('subject').value = item.subject || "";
+    
+    if(typeof switchTab === 'function') switchTab('new');
+    
+    // Restore ke baad Pagination aur Signature set karo
+    setTimeout(() => {
+        checkPagination(); 
+        fixSignaturePosition(); // Signature ko last page par bhejo
+    }, 500);
+}
+
+// --- [3. UTILS] ---
+// (Baaki downloadPDF, Print, Watermark same rahenge)
+
+
+// --- [3. YOUR FEATURES (Updated & Safe)] ---
+
+// === DOWNLOAD PDF (HINDI FIX PRESERVED) ===
+function downloadPDF() {
+    // AB HUM 'document-container' KO PDF BANAYENGE (Sare Page Aayenge)
+    const element = document.getElementById('document-container');
+    
+    // Hindi Fix: Sabhi pages ka editable band karna hoga
+    const bodies = document.querySelectorAll('.letter-body');
+    bodies.forEach(b => b.setAttribute('contenteditable', 'false'));
+
+    const opt = {
+        margin:       0, // Apka purana margin (Layout na bigde isliye 0 rakha)
+        filename:     'OFFICIAL_LETTER.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        
+        html2canvas:  { 
+            scale: 2, 
+            useCORS: true, 
+            letterRendering: true,
+            scrollY: 0  // ✅ New Fix: Taaki scroll hone par bhi print sahi aaye
+        }, 
+        
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        
+        // ✅ MASTER FIX: Ye line text ko katne se rokegi (Sabse Jaruri)
+        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] } 
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+        // Fix ke baad wapas editable true karo
+        bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
+    }).catch(err => {
+        // Error aane par bhi editable wapas on hona chahiye
+        bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
+    });
+}
+
+// === DOWNLOAD WORD (MULTI-PAGE FIX) ===
+function downloadWord() {
+    let content = "";
+    // Loop lagakar saare pages ka content jodenge
+    document.querySelectorAll('.print-page').forEach(page => {
+        content += page.innerHTML + "<br style='page-break-before:always'>";
+    });
+
+    // Apka Style Logic Same Rakha Hai
+    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Doc</title><style>body{font-family:'Times New Roman'; font-size:12pt;} .print-page{margin:0 auto;}</style></head><body>`;
+    const footer = "</body></html>";
+    
+    const blob = new Blob(['\ufeff', header + content + footer], {type:'application/msword'});
+    const link = document.createElement('a'); 
+    link.href = URL.createObjectURL(blob); 
+    link.download = 'Letter.doc'; 
+    link.click();
+}
+
+// === COPY AND MAIL (UPDATED ID) ===
+function copyAndMail() {
+    // a4-paper hat gaya, ab container ka text lenge
+    const b = document.getElementById('document-container').innerText;
+    const s = document.getElementById('subject') ? document.getElementById('subject').value : "Official Letter";
+    navigator.clipboard.writeText(b).then(() => { 
+        location.href = `mailto:?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`; 
+    });
+}
+
+// === PRINT LETTER (BETTER VERSION) ===
+function printLetter() {
+    // Humne CSS me '@media print' fix kar diya hai.
+    // 'window.print()' dabate hi sirf letter print hoga, baki sab chup jayega.
+    
+    const letterContent = document.getElementById('document-container').innerText;
     if (!letterContent || letterContent.trim() === "") {
         alert("Pehle letter generate kijiye!");
         return;
     }
-
-    // 3. पूरी स्क्रीन को साफ करके सिर्फ लेटर लगा दो
-    // (इससे Blank Page की समस्या खत्म हो जाएगी)
-    document.body.innerHTML = `
-        <div style="padding: 40px; font-family: 'Times New Roman', serif; line-height: 1.6;">
-            ${letterContent}
-        </div>
-    `;
-
-    // 4. प्रिंट का आदेश दो
     window.print();
+}
 
-    // 5. प्रिंट होते ही पेज को रीलोड कर दो (ताकि वेबसाइट वापस आ जाए)
-    window.location.reload(); 
+// === WATERMARK LOGIC (ALL PAGES FIX) ===
+// ==========================================
+//  FINAL WATERMARK FUNCTIONS (Bug Free)
+// ==========================================
+
+function loadWatermarkImg() {
+    const file = document.getElementById('wmImgInput').files[0];
+    if(file) { 
+        const r = new FileReader(); 
+        r.onload = e => { 
+            // 1. Image Layer: Photo lagao aur VISIBLE karo
+            document.querySelectorAll('.wm-image-layer').forEach(el => {
+                el.style.backgroundImage = `url(${e.target.result})`;
+                el.style.display = 'block'; // <--- YE BAHUT ZARURI HAI (Wapas dikhane ke liye)
+            });
+
+            // 2. Text Layer: Chupa do (Kyuki ab image hai)
+            document.querySelectorAll('.wm-text-layer').forEach(el => {
+                el.style.display = 'none'; // <--- 'block' nahi, 'none' hona chahiye
+            });
+
+            // 3. Text Input Reset
+            const textInput = document.getElementById('wmTextInput');
+            if(textInput) textInput.value = '';
+            
+            // Remove button wapas layein
+            const btn = document.getElementById('btn-clear-wm');
+            if(btn) btn.style.display = 'inline-block';
+        }; 
+        r.readAsDataURL(file); 
+    }
+}
+
+function loadWatermarkText() {
+    const txtInput = document.getElementById('wmTextInput');
+    const txt = txtInput ? txtInput.value : "";
+    
+    // 1. Text Layer: Update aur Show/Hide
+    document.querySelectorAll('.wm-text-layer').forEach(el => {
+        el.innerText = txt;
+        // Agar text hai to FLEX (center), agar khali hai to NONE (gayab)
+        el.style.display = txt ? 'flex' : 'none'; 
+    });
+
+    if (txt) {
+        // 2. Image Layer: Chupa do
+        document.querySelectorAll('.wm-image-layer').forEach(el => {
+            el.style.backgroundImage = 'none';
+            el.style.display = 'none'; // Pura dabba gayab karo
+        });
+
+        const imgInput = document.getElementById('wmImgInput');
+        if(imgInput) imgInput.value = '';
+        
+        // Remove button wapas layein
+        const btn = document.getElementById('btn-clear-wm');
+        if(btn) btn.style.display = 'inline-block';
+    }
 }
 
     // ==========================================
@@ -1670,8 +2525,9 @@ function formatDoc(cmd, value = null) {
     } else {
         document.execCommand(cmd);
     }
-    // Focus wapas paper par laye
-    document.getElementById('letter-body').focus();
+    // Focus wapas paper par laye (scroll nahi hoga)
+    var lb = document.getElementById('letter-body');
+    if (lb) lb.focus({ preventScroll: true });
 }
 
 // === FIX FOR PRINT (Taaki edited text print ho) ===
@@ -2284,41 +3140,61 @@ function formatDoc(cmd, value = null) {
 
     // 2. Image ko Hatana (Delete nahi, bas Chupana)
     function clearBranding(type) {
-        if (type === 'logo') {
-            document.getElementById('logoInput').value = ""; // File input saaf
-            document.getElementById('btn-clear-logo').style.display = 'none'; // Button gayab
-            
-            if (typeof logoBase64 !== 'undefined') logoBase64 = null;
-            if (typeof logoData !== 'undefined') logoData = null;
-            
-            // --- FIX: Remove mat karo, bas chupao (Hide) ---
-            const paper = document.getElementById('a4-paper');
-            const logoImg = paper.querySelector('img'); 
-            
-            if (logoImg && !logoImg.id.includes('wm')) {
-                // logoImg.remove();  <-- YE GALAT THA (Delete kar raha tha)
-                logoImg.style.display = 'none'; // <-- YE SAHI HAI (Bas chupa do)
-                logoImg.src = ""; // Source bhi hata do taki khali dabbe na dikhe
-            }
-            // -----------------------------------------------
-            
-            alert("Header Logo Removed");
-        } 
-        else if (type === 'wm') {
-            document.getElementById('wmImgInput').value = "";
-            document.getElementById('btn-clear-wm').style.display = 'none';
-            
-            if (typeof watermarkBase64 !== 'undefined') watermarkBase64 = null;
+    if (type === 'logo') {
+        // 1. Input Box Khali Karo
+        const input = document.getElementById('logoInput'); // HTML ID check kar lena
+        if(input) input.value = "";
+        
+        // 2. Clear Button Chupao (Agar button ki ID yehi hai to)
+        const btn = document.getElementById('btn-clear-logo');
+        if(btn) btn.style.display = 'none';
 
-            // Watermark Logic (Ye pehle bhi sahi tha, par safe side ke liye)
-            const wmLayer = document.getElementById('wm-image-layer');
-            if (wmLayer) {
-                wmLayer.style.backgroundImage = 'none';
-                wmLayer.innerHTML = '';
-            }
-            alert("Watermark Removed");
-        }
+        // 3. Global Variables Reset (Agar use ho rahe hain)
+        if (typeof logoBase64 !== 'undefined') logoBase64 = null;
+
+        // 4. --- MASTER FIX: Remove from ALL Pages ---
+        // Hum class '.paper-logo' dhundhenge jo har page (ya page 1) par hai
+        const logos = document.querySelectorAll('.paper-logo');
+        logos.forEach(img => {
+            img.src = "";
+            img.style.display = 'none';
+        });
+
+        // alert("Header Logo Removed");
+    } 
+    else if (type === 'wm') {
+        // 1. Inputs Khali Karo
+        const imgInput = document.getElementById('wmImgInput');
+        if(imgInput) imgInput.value = "";
+        
+        const txtInput = document.getElementById('wmTextInput');
+        if(txtInput) txtInput.value = "";
+
+        // 2. Clear Button Chupao
+        const btn = document.getElementById('btn-clear-wm');
+        if(btn) btn.style.display = 'none';
+        
+        if (typeof watermarkBase64 !== 'undefined') watermarkBase64 = null;
+
+        // 3. --- MASTER FIX: Remove from ALL Pages ---
+        
+        // Image Watermark Hatana (Sabhi Pages se)
+        const wmLayers = document.querySelectorAll('.wm-image-layer');
+        wmLayers.forEach(div => {
+            div.style.backgroundImage = 'none';
+            div.style.display = 'none'; // Element chupa bhi do
+        });
+
+        // Text Watermark Hatana (Sabhi Pages se)
+        const txtLayers = document.querySelectorAll('.wm-text-layer');
+        txtLayers.forEach(div => {
+            div.innerText = "";
+            div.style.display = 'none';
+        });
+
+        // alert("Watermark Removed");
     }
+}
     // --- STEP 6: NEW LETTER RESET LOGIC ---
     function resetLetterForm() {
         // 1. Safety Confirm
@@ -2356,11 +3232,17 @@ function formatDoc(cmd, value = null) {
         <i class="fas fa-shield-alt" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; color: white;"></i>
     </div>
 
-    <h3 id="loader-text" style="font-family: 'Segoe UI', sans-serif; color: white; letter-spacing: 2px; font-weight: 300; font-size: 18px; margin: 0;">VERIFYING CREDENTIALS...</h3>
+    <h3 id="loader-text" style="font-family: 'Segoe UI', sans-serif; color: white; letter-spacing: 2px; font-weight: 300; font-size: 18px; margin: 0;">
+        VERIFYING CREDENTIALS...
+    </h3>
     
     <style>
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </div>
+
 </body>
 </html> 

@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const serviceAccount = process.env.FIREBASE_CONFIG ? JSON.parse(process.env.FIREBASE_CONFIG) : require("./serviceAccountKey.json");
 const User = require('./models/User');
 const Letter = require('./models/Letter');
+const Template = require('./models/Template');
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
@@ -22,10 +23,9 @@ const app = express();
 app.use(express.json());
 app.use(express.static('public'));
 // ==========================================
-// 🚀 SMART LOGIN API (Google + Email + Mobile)
+// 🚀 SMART LOGIN API (Fixed & Crash Proof)
 // ==========================================
 app.post('/api/login', async (req, res) => {
-    // Frontend se ab hume mobile aur type bhi milega
     const { token, email, name, photo, mobile, type, uid } = req.body;
 
     try {
@@ -34,45 +34,72 @@ app.post('/api/login', async (req, res) => {
         let userPhoto = photo;
         let googleId = uid;
 
-        // CASE 1: Agar Google Login hai to Token verify karo
+        // 1. Google Login Verification Sabse Pehle Karein
         if (type === 'google' && token) {
-            const decodedToken = await admin.auth().verifyIdToken(token);
-            userEmail = decodedToken.email;
-            userName = decodedToken.name;
-            userPhoto = decodedToken.picture;
-            googleId = decodedToken.uid;
+            try {
+                const decodedToken = await admin.auth().verifyIdToken(token);
+                userEmail = decodedToken.email; // Frontend ne email nahi diya, par token se nikal liya!
+                userName = decodedToken.name || userName;
+                userPhoto = decodedToken.picture || userPhoto;
+                googleId = decodedToken.uid || googleId;
+            } catch (err) {
+                return res.status(401).json({ success: false, message: "Invalid Firebase Token" });
+            }
         }
 
-        // 2. Database me check karo User pehle se hai kya?
+        // 2. Ab check karein ki Email mila ya nahi (Chahe frontend se, ya Google Token se)
+        // YAHAN error pakda jayega!
+        if (!userEmail) {
+            return res.status(400).json({ success: false, message: "Email is required" });
+        }
+
+        if (!userName && userEmail) {
+            userName = userEmail.split('@')[0];
+        }
+
+        // 3. Database mein User dhoondho
         let user = await User.findOne({ email: userEmail });
 
         if (!user) {
-            // 🆕 Naya User Banao (Mobile number ke sath)
-            user = new User({ 
-                name: userName, 
+            console.log("🆕 Creating New User in MongoDB:", userName);
+            
+            // --- DUP KEY FIX START ---
+            const newUserData = { 
+                name: userName,
                 email: userEmail, 
-                photo: userPhoto, 
-                googleId: googleId,
-                mobile: mobile || "", // Mobile number save karega
-                role: 'user'          // Default role 'user' rahega
-            });
-            await user.save();
-            console.log("🆕 New User Created:", userName);
+                photo: userPhoto || "https://ui-avatars.com/api/?name=" + userName, 
+                mobile: mobile || "", 
+                role: 'user'
+            };
+
+            // Agar user ne Google se login kiya hai, tabhi googleId database me bhejo
+            if (googleId) {
+                newUserData.googleId = googleId;
+            }
+            // --- DUP KEY FIX END ---
+
+            user = new User(newUserData);
+            
+            try {
+                await user.save();
+            } catch (dbError) {
+                console.error("❌ MongoDB Save Error:", dbError.message);
+                return res.status(400).json({ success: false, message: "Database rejected data: " + dbError.message });
+            }
+
         } else {
-            // Purana user hai, par agar mobile number abhi mila hai to update karo
+            console.log("👤 User Found in MongoDB:", userName);
             if (mobile && !user.mobile) {
                 user.mobile = mobile;
                 await user.save();
             }
-            console.log("👤 User Logged In:", userName);
         }
 
-        // User ka data wapas frontend ko bhejo
         res.json({ success: true, user });
 
     } catch (error) {
-        console.error("Login Error:", error);
-        res.status(401).json({ success: false, message: "Login Failed" });
+        console.error("Critical Login Error:", error);
+        res.status(500).json({ success: false, message: "Server Database Error" });
     }
 });
 // ==========================================
@@ -114,8 +141,8 @@ app.post('/api/admin-login', (req, res) => {
     const { username, password } = req.body;
 
     // 1. यहाँ अपना पासवर्ड सेट करें
-    const SECURE_USER = "admin"; 
-    const SECURE_PASS = "Nyay@2026#Boss"; // <--- यह पासवर्ड HTML में नहीं दिखेगा
+    const SECURE_USER = process.env.ADMIN_USERNAME || "default_admin"; 
+    const SECURE_PASS = process.env.ADMIN_PASSWORD || "default_pass";// <--- यह पासवर्ड HTML में नहीं दिखेगा
 
     // 2. चेक करें
     if (username === SECURE_USER && password === SECURE_PASS) {
@@ -264,7 +291,7 @@ app.get('/api/signature/list', (req, res) => {
 app.post('/api/generate', async (req, res) => {
     try {
         // 1. Data Receive
-        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType } = req.body;
+        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language } = req.body;
 
         // 2. Date & Series Logic
         const dateObj = userDate ? new Date(userDate) : new Date();
@@ -272,50 +299,113 @@ app.post('/api/generate', async (req, res) => {
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
         const formattedDate = dateObj.toLocaleDateString('en-IN'); // DD/MM/YYYY
 
-        // 3. Serial Number Logic (MongoDB)
-        const pattern = `/${yy}/${mm}/`;
-        const count = await Letter.countDocuments({ 
-            folder: folder, 
-            letter_no: { $regex: pattern } 
-        });
-        const srNo = String(count + 1).padStart(2, '0');
-        
-        // Format: E/632/GEN/26/01/01
-        const autoLetterNo = `E/${shopCode}/${folder}/${yy}/${mm}/${srNo}`;
+        // 3. Letter Number: Manual (if provided) else Auto-Increment
+        const normFolder = (folder && String(folder).trim()) || 'GEN';
+        const normShopCode = (shopCode && String(shopCode).trim()) || '632';
+        let finalLetterNo;
 
-        // === SMART FORMATTING LOGIC (Clean & Professional) ===
-        let formatGuide = "";
+        if (manualLetterNo && String(manualLetterNo).trim()) {
+            finalLetterNo = String(manualLetterNo).trim();
+        } else {
+            // Auto-increment: count existing letters for same folder + yy/mm
+            const pattern = `/${yy}/${mm}/`;
+            const count = await Letter.countDocuments({
+                folder: normFolder,
+                letter_no: { $regex: pattern }
+            });
+            const srNo = String(count + 1).padStart(2, '0');
+            finalLetterNo = `E/${normShopCode}/${normFolder}/${yy}/${mm}/${srNo}`;
+        }
+
         
-        if (docType === 'Memo' || docType === 'Note') {
-            formatGuide = `
+        
+        // ========================================================
+        // 5. SMART FORMAT GUIDE + CUSTOM DOC TYPE LOGIC
+        // ========================================================
+        const customType = customDocType && String(customDocType).trim();
+        const langLabel = language && String(language).trim() ? language : 'English';
+
+        let formatGuide = "";
+        let promptText;
+
+        if (customType) {
+            // --- CUSTOM FORMAT: User-defined type (News, Love Letter, FIR, etc.) ---
+            promptText = `
+You are an expert writer. The user wants a document in the format and tone of a "${customType}".
+Analyze the rough points and write it EXACTLY in the style of a ${customType}.
+- If it is "News" or "News Report", write like a journalist with a clear headline (use <b> for headline) and factual paragraphs.
+- If it is "Love Letter", write with deep emotions and personal tone; use <p> for paragraphs.
+- If it is "Police FIR", use formal legal style with sections (Complainant, Accused, Facts, etc.).
+- If it is "Press Release", use headline, dateline, and body with quotes where appropriate.
+Do NOT use the standard official memo/letter format unless the user's custom type is explicitly that.
+Keep the entire content in ${langLabel}.
+
+OUTPUT RULES (MANDATORY - for correct display and PDF):
+1. Use ONLY HTML: <b> for bold/headlines, <p> for paragraphs, <br> for line breaks. Do NOT use ** or markdown.
+2. Do NOT write 'Letter No', 'Date', or 'From' at the top (system adds these).
+3. Do NOT write Sender Name/Designation at the end (system adds these).
+
+INPUT DATA:
+- TO: ${receiverName}, ${receiverAddress}
+- SUBJECT: ${subject}
+- REFERENCE: ${reference || "N/A"}
+- POINTS / CONTENT: ${roughPoints}
+
+Write the document in clean HTML only, in the style of: ${customType}. Language: ${langLabel}.
+`;
+        } else {
+            // --- DEFAULT: Letter / Memo / Note / Proposal (existing logic) ---
+            if (docType === 'Memo' || docType === 'Note') {
+                formatGuide = `
             - TITLE: Center align a Title "MEMORANDUM" or "NOTE" (use <b> tag).
             - NO SALUTATION: Do NOT use 'To' or 'Dear'. Start directly with "Sub:".
             - NO ENDING: Do NOT use 'Yours faithfully'. Just stop after the content.
+            - Expand the rough points into a detailed explanation.
+            **STYLE**: "Narrative Paragraph Style". DO NOT use numbered lists (1, 2, 3) unless listing completely different items (like Rule A, Rule B).
+            - **OPENING**: Start directly with: "The undersigned is directed to convey..." OR "It is brought to the notice of..." OR "The undersigned hereby intimates..."
+            - **CONTENT**: Merge the rough points into a smooth, professional paragraph.
+            - **CLOSING**: Ends with the content (e.g., "...for strict compliance." or "...for information.").
+        
             `;
-        } else if (docType === 'Proposal') {
-            formatGuide = `
+            } else if (docType === 'Proposal') {
+                formatGuide = `
             - TITLE: Center align "PROPOSAL" (use <b> tag).
             - NO SALUTATION: Do NOT use 'To' or 'Dear'. Start directly with "Sub:".
             - STRUCTURE: 1. Background, 2. Justification, 3. Financial Implications.
             - ENDING: Ends with "Submitted for approval,".
+            - Expand the rough points into a detailed explanation.
+            **NOTE**: Content inside these sections must be PARAGRAPHS.
             `;
-        } else {
-            // Default Letter Format (Indian Govt Style)
-            formatGuide = `
+            } else if (docType === 'Letter') {
+                formatGuide = `
             - STRUCTURE:
               1. Write "To," (Left aligned)
               2. Receiver Name & Address (Left aligned, next line)
               3. "Sub:" (Indented with 4 spaces)
               4. "Ref:" (Indented, if any)
               5. Body Paragraphs (Justified)
-            - ENDING: End strictly with "Yours faithfully,".
+              **ABSOLUTE RULE**: **DO NOT** number the paragraphs. 
+              - **WRONG**: "1. With reference to..."
+              - **RIGHT**: "With reference to the subject cited above..." (Just text).
+              - **WHEN TO USE NUMBERS**: Only use a list (2, 3, 4...) if the user explicitly asks to list specific items (like "List of Materials", "Rule Numbers", "Staff Names"). Otherwise, keep it as a paragraph.
+              -  **LISTS**: If listing items/repairs, describe them fully.
+              - Expand the rough points into a detailed explanation, Don't just copy the rough input. Add professional filler words
+            - **TYPE**: STANDARD INDIAN RAILWAY/GOVT LETTER.
+            - **OPENING**: "With reference to the above..." OR "It is to inform that..."
+            - **STYLE**: 
+               - Use **Descriptive Paragraphs**. 
+               - Example: Instead of "1. I am sick. 2. Give leave.", write "I have been suffering from fever since last night. Consequently, the doctor has advised rest."
+            - **TONE**:
+               - If Requesting: Use "It is requested that..." (Polite).
+               - If Informing: Use "This is for your kind information." (Neutral).
+            
             `;
-        }
+            }
 
-        // 4. AI Generation (Strict HTML Mode)
-        const promptText = `
+            // 4. AI Generation (Strict HTML Mode) - default path
+            promptText = `
             ACT AS: Senior Govt Officer (Indian Railways Style).
-            TASK: Draft a strictly formal ${docType || 'Letter'} in clean HTML format.
+            TASK: Draft a strictly formal ${docType || 'Letter'} in clean HTML format. Write in ${langLabel}.
             
             INPUT DATA:
             - TO: ${receiverName}, ${receiverAddress}
@@ -328,17 +418,63 @@ app.post('/api/generate', async (req, res) => {
             2. **NO SENDER NAME**: Do NOT write the Sender's Name or Designation at the end. (System adds these).
             3. **NO MARKDOWN**: Do NOT use **bold** symbols. Use <b> tag ONLY for Subject/Titles. Do NOT bold the whole body.
             4. **FORMAT**: Use <br> for line breaks and <p> for paragraphs.
+            5. CRITICAL DRAFTING RULES (READ CAREFULLY):
+                **NO PARAGRAPH NUMBERING**: This is the most important rule. 
+               - Do NOT start the first line with "1.".
+               - Do NOT start the second paragraph with "2.".
+               - Use standard **Indented Paragraphs** (<p style="text-indent: 40px;">).
+            6. **DETAILED LISTS (DYNAMIC EXPANSION)**: 
+               - If the user asks for a list (e.g., repairs, items, reasons), do NOT output short one-liners.
+               - **FOLLOW THIS PATTERN**: **"[Point Heading]: [Detailed Context/Reasoning based on user input]."**
+               - *Example (For Reference Only)*: 
+                 - If input is 'Roof', write: "1. Repair of Roof: The ceiling is dilapidated..."
+                 - If input is 'Fever', write: "1. High Fever: Suffering from severe temperature since last night..."
+               - **INSTRUCTION**: Apply this detailed style to whatever specific topic the user has asked for (Cement, Leave, Permission, repairs, etc.). Do NOT copy the examples.
             
+            7. **EXCEPTION FOR LISTS**: You may ONLY use numbers if there is a list of distinct items (e.g., "The following 3 items are missing:"). In that case, use a nested list, but the main paragraphs must remain un-numbered.
+
+            8. **EXPAND CONTENT**: Convert rough points into professional official language (e.g., "competent authority," "extant rules," "facilitate recovery").
+        
             SPECIFIC GUIDE:
             ${formatGuide}
         `;
+        }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`;
-        const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-        
-        let aiText = aiRes.data.candidates?.[0]?.content?.parts?.[0]?.text || "AI Error.";
-        // Clean up markdown if AI adds it by mistake (Updated Logic)
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        let aiText = "Draft generation failed. Please try again."; 
+        let attempts = 0;
+        const maxRetries = 3;
+
+        // 2. Retry Loop (Koshish karne wala hissa)
+        while (attempts < maxRetries) {
+            try {
+                const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
+                
+                // Agar data mila to loop tod do
+                if (aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    aiText = aiRes.data.candidates[0].content.parts[0].text;
+                    break; // ✅ Kaam ho gaya, bahar niklo
+                }
+            } catch (err) {
+                // Agar 503 (Busy) hai to Ruko
+                if (err.response && err.response.status === 503) {
+                    attempts++;
+                    console.log(`⚠️ Google Busy (503). Retrying... (${attempts}/${maxRetries})`);
+                    if (attempts < maxRetries) await new Promise(r => setTimeout(r, 2000));
+                } else {
+                    console.error("❌ AI Error:", err.message);
+                    break; // Koi aur error hai to ruk jao
+                }
+            }
+        }
+
+        // 3. ✅ CLEANING STEP (Loop ke bahar - Sahi Jagah)
+        // Ye line Markdown (```html) hatati hai taaki letter saaf dikhe
         const cleanText = aiText.replace(/```html/g, '').replace(/```/g, '');
+
+        // ---------------------------------------------------
+        // Iske neeche aapka purana DB Save wala code shuru hoga...
+        // const newLetter = new Letter({ ... finalContent: cleanText ... })
 
         // --- 5. Save to MongoDB (BRAHMASTRA MODE 🛡️) ---
         
@@ -359,11 +495,11 @@ app.post('/api/generate', async (req, res) => {
             }
         }
 
-        // Step B: Ab Save Karo
+        // Step B: Ab Save Karo (folder/letter_no ab schema me hain, isliye persist honge)
         const newLetter = new Letter({
-            userId: finalUserId, 
-            folder: folder || "General",
-            letter_no: autoLetterNo,
+            userId: finalUserId,
+            folder: normFolder,
+            letter_no: finalLetterNo,
             date: formattedDate,
             receiver: receiverName || "Unknown",
             topic: subject || "Untitled Draft",
@@ -378,7 +514,7 @@ app.post('/api/generate', async (req, res) => {
         console.log("✅ Letter Saved Successfully!");
 
         // 6. Frontend ko jawab bhejo
-        res.json({ result: cleanText, letterNo: autoLetterNo, letterDate: formattedDate });
+        res.json({ result: cleanText, letterNo: finalLetterNo, letterDate: formattedDate });
 
     } catch (error) { 
         console.error("Generate Error:", error);
@@ -396,34 +532,148 @@ app.post('/api/history', async (req, res) => {
     try {
         let letters;
 
-        // SCENARIO 1: ADMIN (Sabka Data)
+        // SCENARIO 1: ADMIN (Sabka Data, deleted bhi dikhenge)
         if (role === 'admin') {
             console.log("🛡️ Admin viewing ALL history");
-            letters = await Letter.find().sort({ createdAt: -1 });
-        } 
-        
-        // SCENARIO 2: NORMAL USER (Sirf Khud Ka Data)
-        // Check karenge ki userId asli hai (null nahi hai)
+            letters = await Letter.find()
+                .sort({ createdAt: -1 })
+                .lean();
+        }
+        // SCENARIO 2: NORMAL USER (Sirf apna + soft-delete nahi hue)
         else if (userId && userId !== 'null' && userId !== 'undefined') {
             console.log(`👤 User viewing OWN history: ${userId}`);
-            letters = await Letter.find({ userId: userId }).sort({ createdAt: -1 });
+            letters = await Letter.find({
+                userId,
+                isDeletedForUser: { $ne: true }
+            })
+                .sort({ createdAt: -1 })
+                .lean();
         }
-        
-        // SCENARIO 3: LOGOUT/ERROR (Kuch mat dikhao)
-        // Agar userId nahi mili, to security ke liye list khali rakho
+        // SCENARIO 3: LOGOUT/ERROR
         else {
             console.log("⚠️ No ID found. Showing Empty List for security.");
-            letters = []; 
+            letters = [];
         }
-        
-        res.json(letters); 
 
+        // Response mein letter_no, date, topic, isFavorite zaroor bhejo (fields already in doc)
+        res.json(letters);
     } catch (e) {
         console.error("History Error:", e);
-        res.json([]); 
+        res.json([]);
     }
 });
 
+// --- Toggle Favorite (single letter) ---
+app.put('/api/letter/favorite', async (req, res) => {
+    try {
+        const { letterId } = req.body;
+        if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
+
+        const letter = await Letter.findById(letterId);
+        if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
+
+        letter.isFavorite = !letter.isFavorite;
+        await letter.save();
+        res.json({ success: true, isFavorite: letter.isFavorite });
+    } catch (e) {
+        console.error("Favorite Toggle Error:", e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+// --- Soft Delete (single letter only; DB se delete nahi) ---
+app.put('/api/letter/delete', async (req, res) => {
+    try {
+        const { letterId } = req.body;
+        if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
+
+        const letter = await Letter.findByIdAndUpdate(
+            letterId,
+            { isDeletedForUser: true },
+            { new: true }
+        );
+        if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
+
+        res.json({ success: true, message: 'Letter removed from your history' });
+    } catch (e) {
+        console.error("Soft Delete Error:", e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+
+// ========================================================
+// 5b. TEMPLATES API
+// ========================================================
+
+// Seed system defaults once (run when no default templates exist)
+async function seedDefaultTemplates() {
+    const count = await Template.countDocuments({ isDefault: true });
+    if (count > 0) return;
+    await Template.insertMany([
+        { title: 'Sick Leave (2 Days)', docType: 'Letter', subject: 'Request for 2 Days Leave', roughPoints: 'Suffering from high fever since last night. Doctor advised 2 days rest. Requesting leave.', isDefault: true, userId: null },
+        { title: 'Transfer Request', docType: 'Letter', subject: 'Request for Transfer', roughPoints: 'Requesting transfer from current station to Jaipur division due to family health issues.', isDefault: true, userId: null },
+        { title: 'Official Complaint', docType: 'Letter', subject: 'Complaint', roughPoints: 'Complaint regarding poor quality of food served in the canteen/pantry car.', isDefault: true, userId: null },
+        { title: 'CL Application (Rly)', docType: 'Letter', subject: 'Casual Leave Application', roughPoints: 'Need 1 day Casual Leave (CL) for urgent personal work.', isDefault: true, userId: null }
+    ]);
+    console.log('✅ Default templates seeded.');
+}
+
+// GET /api/templates — system defaults + current user's templates
+app.get('/api/templates', async (req, res) => {
+    try {
+        await seedDefaultTemplates();
+        const userId = req.query.userId || null;
+        const system = await Template.find({ isDefault: true }).lean();
+        let mine = [];
+        if (userId && userId !== 'null' && userId !== 'undefined') {
+            mine = await Template.find({ userId, isDefault: { $ne: true } }).sort({ updatedAt: -1 }).lean();
+        }
+        res.json({ system, mine });
+    } catch (e) {
+        console.error('Templates GET Error:', e);
+        res.status(500).json({ system: [], mine: [] });
+    }
+});
+
+// POST /api/templates/add — save user template
+app.post('/api/templates/add', async (req, res) => {
+    try {
+        const { userId, title, docType, subject, roughPoints } = req.body;
+        if (!title || !String(title).trim()) return res.status(400).json({ success: false, message: 'Title required' });
+        const doc = new Template({
+            userId: userId || null,
+            title: String(title).trim(),
+            docType: docType || 'Letter',
+            subject: subject != null ? String(subject) : '',
+            roughPoints: roughPoints != null ? String(roughPoints) : '',
+            isDefault: false
+        });
+        await doc.save();
+        res.json({ success: true, template: doc });
+    } catch (e) {
+        console.error('Template Add Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+// DELETE /api/templates/:id — only owner can delete; never delete isDefault
+app.delete('/api/templates/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.query.userId || req.body.userId;
+        const doc = await Template.findById(id);
+        if (!doc) return res.status(404).json({ success: false, message: 'Template not found' });
+        if (doc.isDefault) return res.status(403).json({ success: false, message: 'Cannot delete system template' });
+        const docUserId = doc.userId ? doc.userId.toString() : null;
+        if (docUserId && userId !== docUserId) return res.status(403).json({ success: false, message: 'You can only delete your own templates' });
+        await Template.deleteOne({ _id: id });
+        res.json({ success: true });
+    } catch (e) {
+        console.error('Template Delete Error:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
 
 // ========================================================
 // 6. VOICE ASSISTANT API (J.A.R.V.I.S) 🎤
