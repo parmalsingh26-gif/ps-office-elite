@@ -370,6 +370,24 @@
     padding: 0;
 }
 
+/* Encl/Copy To editable on letter */
+.letter-extras-editable { cursor: text; }
+.letter-extras-editable:focus { outline: none; }
+
+/* Line spacing (toolbar se apply) */
+.letter-body.ls-1 { line-height: 1; }
+.letter-body.ls-1-15 { line-height: 1.15; }
+.letter-body.ls-1-2 { line-height: 1.2; }
+.letter-body.ls-1-5 { line-height: 1.5; }
+.letter-body.ls-2 { line-height: 2; }
+
+/* Paragraph spacing (toolbar se apply) */
+.letter-body.ps-0 p { margin-bottom: 0; }
+.letter-body.ps-4 p { margin-bottom: 4px; }
+.letter-body.ps-6 p { margin-bottom: 6px; }
+.letter-body.ps-8 p { margin-bottom: 8px; }
+.letter-body.ps-10 p { margin-bottom: 10px; }
+
 /* --- Lists --- */
 .letter-body ul, .letter-body ol {
     margin-top: 4px;
@@ -996,8 +1014,8 @@ function toggleManualInput() {
                 <textarea id="roughPoints" rows="5" placeholder="Points for the letter..."></textarea>
                 
                 <span class="label-head">4. Attachments</span>
-                <input id="enclosures" placeholder="Enclosures (e.g. Report A)">
-                <input id="copyTo" placeholder="Copy To (e.g. DRM, Sr. DEE)">
+                <textarea id="enclosures" rows="2" placeholder="Enclosures (e.g. Report A). Shift+Enter for new line" style="resize: vertical; min-height: 38px;"></textarea>
+                <textarea id="copyTo" rows="2" placeholder="Copy To (e.g. DRM, Sr. DEE). Shift+Enter for new line" style="resize: vertical; min-height: 38px;"></textarea>
 
                 <div class="action-row">
                     <button id="generateBtn" class="btn-generate" onclick="generateLetter()">✨ Generate & Save</button>
@@ -1087,6 +1105,22 @@ function toggleManualInput() {
         <option value="16">16 pt</option>
         <option value="18">18 pt</option>
     </select>
+    <select id="lineSpacingSelect" class="tool-font-size" onchange="applyLineSpacing(this.value)" title="Line spacing">
+        <option value="">Line</option>
+        <option value="1">1</option>
+        <option value="1.15">1.15</option>
+        <option value="1.2" selected>1.2</option>
+        <option value="1.5">1.5</option>
+        <option value="2">2</option>
+    </select>
+    <select id="paraSpacingSelect" class="tool-font-size" onchange="applyParaSpacing(this.value)" title="Paragraph spacing">
+        <option value="">Para</option>
+        <option value="0">0</option>
+        <option value="4">4px</option>
+        <option value="6" selected>6px</option>
+        <option value="8">8px</option>
+        <option value="10">10px</option>
+    </select>
     <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
     
     <button class="tool-btn-adv" onclick="formatDoc('justifyLeft')"><i class="fas fa-align-left"></i></button>
@@ -1104,18 +1138,18 @@ function toggleManualInput() {
             <div class="wm-image-layer"></div>
             <div class="wm-text-layer"></div>
 
-            <div style="text-align:center; margin-bottom:20px;">
+            <div style="text-align:center; margin-bottom:10px;">
                 <img id="paper-logo" class="paper-logo" src="" style="max-height:80px; display:none; margin-bottom:5px;">
                 <h3 id="paper-dept" class="paper-dept" style="text-transform:uppercase; margin:0;">GOVERNMENT OF INDIA</h3>
             </div>
 
-            <div contenteditable="true" class="meta-row" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 25px;">
+            <div contenteditable="true" class="meta-row" style="display: flex; justify-content: space-between; font-weight: bold; font-size: 11pt; margin-bottom: 10px;">
                 <span id="out-no">No: E/632/GEN/../..</span>
                 <span id="out-date">Date: --/--/----</span>
             </div>
 
             <div class="letter-content-wrap">
-                <div id="letter-body" class="letter-body" contenteditable="true" style="outline: none;">
+                <div id="letter-body" class="letter-body ls-1-2 ps-6" contenteditable="true" style="outline: none;">
                     <p style="text-align:center; color:#94a3b8; margin-top: 100px;">
                         <i>Waiting for content...</i>
                     </p>
@@ -1126,6 +1160,10 @@ function toggleManualInput() {
                     <br>
                     <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
                     <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
+            </div>
+            <div id="extras-block" class="letter-extras" style="display: none; margin-top: 12px; font-size: 11pt; text-align: left; padding-left: 0;">
+                <div id="out-encl" contenteditable="true" class="letter-extras-editable" style="min-height: 1em; outline: none;"></div>
+                <div id="out-copy" contenteditable="true" class="letter-extras-editable" style="min-height: 1em; outline: none;"></div>
             </div>
             
             <div class="paper-dev-footer">Developed by PSG</div>
@@ -1848,35 +1886,35 @@ async function generateLetter() {
             bodyEl.innerHTML = finalHtml;
         }
 
-        // Extras
-        const enclEl = document.getElementById('out-encl'); 
-        if (enclEl) enclEl.innerHTML = payload.enclosures ? `<b>Encl:</b> ${payload.enclosures}` : "";
+        // Extras: Enclosures & Copy To (letter ke bottom right, sender ke 2 line niche)
+        const enclEl = document.getElementById('out-encl');
+        const copyEl = document.getElementById('out-copy');
+        const extrasBlock = document.getElementById('extras-block');
+        if (enclEl) enclEl.innerHTML = '<b>Encl:</b> ' + (payload.enclosures ? String(payload.enclosures).replace(/\n/g, '<br>') : '');
+        if (copyEl) copyEl.innerHTML = '<b>Copy To:</b> ' + (payload.copyTo ? String(payload.copyTo).replace(/\n/g, '<br>') : '');
+        if (extrasBlock) extrasBlock.style.display = (payload.enclosures || payload.copyTo) ? 'block' : 'none';
+
         // --- FINAL MAGIC: PAGINATION & SIGNATURE POSITION ---
         setTimeout(() => {
-            // 1. Pehle pages set hone do
             if(typeof checkPagination === "function") checkPagination();
 
-            // 2. Ab check karo Last Page kaunsa hai
             const pages = document.querySelectorAll('.print-page');
             const lastPage = pages[pages.length - 1];
 
-            // 3. Signature HTML (contenteditable hardcoded so user can edit)
             const sigHTML = `
                 <br><br><br>
                 <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">${payload.senderName || 'AUTHORIZED SIGNATORY'}</b><br>
                 <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;">${payload.designation || ''}</i>
             `;
 
-            // 4. Sabhi pages se signature saaf karo (Taaki duplicate na ho)
             document.querySelectorAll('.signature-section').forEach(el => el.innerHTML = "");
 
-            // 5. Sirf LAST PAGE par signature lagao
             const lastSig = lastPage.querySelector('.signature-section');
             if(lastSig) {
                 lastSig.innerHTML = sigHTML;
             }
 
-        }, 800); // Thoda time diya taaki pagination complete ho jaye
+        }, 800);
 
     } catch (e) {
         console.error("Gen Error:", e);
@@ -2047,10 +2085,10 @@ async function generateLetter() {
             
             // === 3. RESTORE EXTRAS ===
             const enclEl = document.getElementById('out-encl');
-            if (enclEl) enclEl.innerHTML = item.enclosures && item.enclosures !== "Nil" ? `<b>Encl:</b> ${item.enclosures}` : "";
+            if (enclEl) enclEl.innerHTML = item.enclosures && item.enclosures !== "Nil" ? '<b>Encl:</b> ' + String(item.enclosures).replace(/\n/g, '<br>') : '<b>Encl:</b> ';
 
             const copyEl = document.getElementById('out-copy');
-            if (copyEl) copyEl.innerHTML = item.copy_to ? `<b>Copy To:</b> ${item.copy_to}` : "";
+            if (copyEl) copyEl.innerHTML = item.copy_to ? '<b>Copy To:</b> ' + String(item.copy_to).replace(/\n/g, '<br>') : '<b>Copy To:</b> ';
             
             const extrasBlock = document.getElementById('extras-block');
             if (extrasBlock) {
@@ -2071,7 +2109,8 @@ async function generateLetter() {
                     <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;"></b><br>
                     <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
                 `;
-                document.getElementById('a4-paper').appendChild(sigBlock);
+                var p1 = document.getElementById('page-1');
+                if (p1) p1.appendChild(sigBlock);
             }
             
             const nameEl = document.getElementById('paper-name') || sigBlock.querySelector('#paper-name');
@@ -2211,15 +2250,13 @@ function checkPagination() {
     fixSignaturePosition();
 }
 
-// --- NEW FUNCTION: SIGNATURE KO LAST PAGE PAR FIX KAREGA ---
+// --- NEW FUNCTION: SIGNATURE KO LAST PAGE PAR FIX KAREGA (Encl/Copy To ke sath) ---
 function fixSignaturePosition() {
     const pages = document.querySelectorAll('.print-page');
-    const lastPage = pages[pages.length - 1]; // Sabse aakhiri page
+    const lastPage = pages[pages.length - 1];
 
-    // Document me signature dhoondo
     let sig = document.querySelector('.signature-section');
 
-    // Agar signature galti se delete ho gaya ho, to naya banao
     if (!sig) {
         sig = document.createElement('div');
         sig.className = 'signature-section';
@@ -2234,10 +2271,47 @@ function fixSignaturePosition() {
         `;
     }
 
-    // JAADU: Signature ko utha ke Last Page par daal do
-    // (appendChild purani jagah se remove karke nayi jagah daal deta hai)
     lastPage.appendChild(sig);
+    // Encl/Copy To bhi last page par, signature ke niche, left side
+    var ext = document.getElementById('extras-block');
+    if (ext) lastPage.appendChild(ext);
 }
+
+// --- Enclosures / Copy To: form <-> letter preview sync (multi-line, editable on letter) ---
+(function syncEnclCopyToLetter() {
+    function formToLetter() {
+        var encl = document.getElementById('enclosures');
+        var copy = document.getElementById('copyTo');
+        var outEncl = document.getElementById('out-encl');
+        var outCopy = document.getElementById('out-copy');
+        var block = document.getElementById('extras-block');
+        if (!encl || !copy || !block) return;
+        var enclVal = (encl.value || '').trim();
+        var copyVal = (copy.value || '').trim();
+        if (outEncl) outEncl.innerHTML = '<b>Encl:</b> ' + enclVal.replace(/\n/g, '<br>');
+        if (outCopy) outCopy.innerHTML = '<b>Copy To:</b> ' + copyVal.replace(/\n/g, '<br>');
+        block.style.display = (enclVal || copyVal) ? 'block' : 'none';
+    }
+    function letterToForm() {
+        var outEncl = document.getElementById('out-encl');
+        var outCopy = document.getElementById('out-copy');
+        var encl = document.getElementById('enclosures');
+        var copy = document.getElementById('copyTo');
+        var block = document.getElementById('extras-block');
+        if (outEncl && encl) encl.value = (outEncl.innerText || '').replace(/^Encl:\s*/i, '').trim();
+        if (outCopy && copy) copy.value = (outCopy.innerText || '').replace(/^Copy To:\s*/i, '').trim();
+        if (block) block.style.display = (encl && encl.value.trim()) || (copy && copy.value.trim()) ? 'block' : 'none';
+    }
+    document.addEventListener('input', function(e) {
+        if (e.target.id === 'enclosures' || e.target.id === 'copyTo') formToLetter();
+    });
+    document.addEventListener('change', function(e) {
+        if (e.target.id === 'enclosures' || e.target.id === 'copyTo') formToLetter();
+    });
+    document.addEventListener('blur', function(e) {
+        if (e.target.id === 'out-encl' || e.target.id === 'out-copy') letterToForm();
+    }, true);
+})();
 
 // --- Click on blank space: place cursor at end of content only (no new line, no layout shift) ---
 (function initBlankSpaceClick() {
@@ -2323,10 +2397,12 @@ function createNewPage() {
     const metaRow = template.querySelector('.meta-row');
     if(metaRow) metaRow.style.display = 'none'; 
 
-    // Signature Hatao (Kyunki ye fixSignaturePosition() se add hoga)
+    // Signature aur Extras (Encl/Copy To) hatao - ye last page par fixSignaturePosition se add honge
     const sig = template.querySelector('.signature-section');
-    if(sig) sig.remove(); 
-    
+    if(sig) sig.remove();
+    const ext = template.querySelector('#extras-block') || template.querySelector('.letter-extras');
+    if(ext) ext.remove();
+
     container.appendChild(template);
     return template;
 }
@@ -2727,6 +2803,24 @@ function formatDoc(cmd, value = null) {
         const lb = document.getElementById('letter-body');
         if (lb) lb.focus({ preventScroll: true });
         document.getElementById('fontSizeSelect').value = '';
+    }
+
+    function applyLineSpacing(value) {
+        if (!value) return;
+        var cls = 'ls-' + String(value).replace('.', '-');
+        document.querySelectorAll('.letter-body').forEach(function(el) {
+            el.classList.remove('ls-1', 'ls-1-15', 'ls-1-2', 'ls-1-5', 'ls-2');
+            el.classList.add(cls);
+        });
+    }
+
+    function applyParaSpacing(value) {
+        if (!value) return;
+        var cls = 'ps-' + value;
+        document.querySelectorAll('.letter-body').forEach(function(el) {
+            el.classList.remove('ps-0', 'ps-4', 'ps-6', 'ps-8', 'ps-10');
+            el.classList.add(cls);
+        });
     }
 
     // 2. SWAP BUTTON (Sender <-> Receiver)

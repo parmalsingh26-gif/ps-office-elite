@@ -423,6 +423,7 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
                - Do NOT use double <br><br> anywhere.
                - Inside a paragraph, use at most a single <br> only when absolutely needed.
                - There should be NO blank lines between paragraphs – just one <p> after another.
+               - Do NOT add extra blank lines at the very start of the body; start content immediately in compact format (no large top spacing).
             5. CRITICAL DRAFTING RULES (READ CAREFULLY):
                 **NO PARAGRAPH NUMBERING**: This is the most important rule. 
                - Do NOT start the first line with "1.".
