@@ -694,7 +694,17 @@ app.post('/api/voice-fill', (req, res) => {
 // 7. SERVER START
 // ========================================================
 const PORT = 3001;
-app.listen(PORT, () => {
-    console.log(`\n🚀 PSG ULTIMATE SYSTEM LIVE: http://localhost:${PORT}`);
+const HOST = '0.0.0.0'; // Mobile se test: same WiFi pe phone me is IP se kholo
+app.listen(PORT, HOST, () => {
+    const os = require('os');
+    const nets = os.networkInterfaces();
+    let lan = 'http://localhost:' + PORT;
+    for (const name of Object.keys(nets)) {
+        for (const n of nets[name]) {
+            if (n.family === 'IPv4' && !n.internal) { lan = `http://${n.address}:${PORT}`; break; }
+        }
+    }
+    console.log(`\n🚀 PSG ULTIMATE SYSTEM LIVE: ${lan}`);
+    console.log(`   Mobile test: Phone ko same WiFi pe connect karo, browser me open karo: ${lan}`);
     console.log(`🔒 Admin Secret Code: PSG_BOSS_2026`);
 });
