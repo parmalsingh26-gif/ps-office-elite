@@ -6,7 +6,12 @@
     <title>PS OFFICE ELITE - Platinum Edition</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- html2canvas for PDF (no cross-origin CSS read = no SecurityError) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Devanagari-safe font for clean Hindi PDF output -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
     <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
@@ -333,12 +338,9 @@
     overflow: hidden; 
 }
 
-/* --- Content area: flex-grow so blank space is clickable; no extra height for pagination --- */
+/* --- Content area: normal flow (flex-grow hataya taa ki signature bilkul bottom na chipke) --- */
 .letter-content-wrap {
-    flex-grow: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    display: block;
     cursor: text;
 }
 
@@ -347,10 +349,10 @@
     /* Height Auto rakha hai taaki Signature content se chipka rahe */
     height: auto;
 
-    /* Formatting settings (Jo aapne confirm ki thi) */
-    font-family: 'Times New Roman', serif;
+    /* Hindi / regional language ke liye safe font-stack */
+    font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Times New Roman', serif;
     font-size: 12pt;
-    line-height: 1.15;
+    line-height: 1.2;
     text-align: justify;
     color: #000;
     padding: 0 5px;
@@ -579,18 +581,21 @@ select.login-input option {
     cursor: pointer;
     margin-top: 10px;
 }
-.btn-login:hover { background-color: #1d4ed8; }
+        .btn-login:hover { background-color: #1d4ed8; }
 
 /* === PREMIUM LOGIN DESIGN (End) === */
 /* === 1. WORD PROCESSOR TOOLBAR (New Add-on) === */
-.editor-toolbar {
+    .editor-toolbar {
     width: 210mm;
     margin: 0 auto 5px auto; /* Paper ke theek upar */
     background: #f1f5f9;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     padding: 8px 12px;
-    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    display: flex; 
+    gap: 8px; 
+    align-items: center; 
+    flex-wrap: wrap;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
@@ -639,6 +644,18 @@ select.login-input option {
 [contenteditable="true"]:focus {
     outline: none !important;
     border: none !important;
+}
+
+    .tool-font-size {
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    font-size: 11px;
+    background: #f9fafb;
+    cursor: pointer;
+    height: 28px;
+    width: auto;           /* Global select width:100% ko override karega */
+    flex: 0 0 auto;        /* Apne natural size ke hisaab se rahe */
 }
 
 /* Prevent empty contenteditable from collapsing (caret still visible) */
@@ -1060,6 +1077,16 @@ function toggleManualInput() {
 
     <button class="tool-btn-adv" onclick="changeFontSize(1)" title="Increase Size"><i class="fas fa-plus"></i></button>
     <button class="tool-btn-adv" onclick="changeFontSize(-1)" title="Decrease Size"><i class="fas fa-minus"></i></button>
+    <select id="fontSizeSelect" class="tool-font-size" onchange="applySelectionFontSize(this.value)" title="Selected text size">
+        <option value="">Size</option>
+        <option value="10">10 pt</option>
+        <option value="11">11 pt</option>
+        <option value="12">12 pt</option>
+        <option value="13">13 pt</option>
+        <option value="14">14 pt</option>
+        <option value="16">16 pt</option>
+        <option value="18">18 pt</option>
+    </select>
     <span style="border-right: 1px solid #ccc; margin: 0 5px;"></span>
     
     <button class="tool-btn-adv" onclick="formatDoc('justifyLeft')"><i class="fas fa-align-left"></i></button>
@@ -1095,8 +1122,8 @@ function toggleManualInput() {
                 </div>
             </div>
 
-            <div id="sig-block" class="signature-section" style="margin-top: 50px; text-align: right; padding-right: 20px;">
-                    <br><br><br>
+            <div id="sig-block" class="signature-section" style="margin-top: 30px; text-align: right; padding-right: 20px;">
+                    <br>
                     <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
                     <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
             </div>
@@ -1497,7 +1524,10 @@ if (!sender || sender.trim() === "") {
 
     // 2. AI ke liye "Updated Instruction" (Prompt Engineering)
     // Humne 'docType' add kar diya hai taki AI ko pata chale kya likhna hai
-    const aiInstructions = `[SYSTEM: You are a ${org} Officer. DRAFT A FORMAL ${docType.toUpperCase()}. Format: ${docType} Style. Language: ${lang}. Tone: ${tone}.] USER REQUEST: ${points}`;
+    const aiInstructions = `[SYSTEM: You are a ${org} Officer. DRAFT A FORMAL ${docType.toUpperCase()}.
+Format: ${docType} Style. Language: ${lang}. Tone: ${tone}.
+DO NOT add empty lines between paragraphs. DO NOT use double line breaks.
+Write continuous, tight paragraphs without extra spacing.] USER REQUEST: ${points}`;
 
     const payload = {
         // === [NEW FIELD] Backend ko batane ke liye ===
@@ -2153,8 +2183,11 @@ async function generateLetter() {
 // ==========================================
 
 // --- [1. AUTO-PAGINATION & SIGNATURE MOVER] ---
+// NOTE: Input events ka target hamesha .letter-body div nahi hota,
+// isliye closest() se check kar rahe hain taaki typing karte waqt
+// automatic page add ho sake.
 document.addEventListener('input', function(e) {
-    if (e.target.classList.contains('letter-body')) {
+    if (e.target.closest && e.target.closest('.letter-body')) {
         checkPagination();
     }
 });
@@ -2191,11 +2224,11 @@ function fixSignaturePosition() {
         sig = document.createElement('div');
         sig.className = 'signature-section';
         sig.id = 'sig-block';
-        sig.style.marginTop = "50px";
+        sig.style.marginTop = "30px";
         sig.style.textAlign = "right";
         sig.style.paddingRight = "20px";
         sig.innerHTML = `
-            <br><br><br>
+            <br>
             <b id="paper-name" class="paper-name" contenteditable="true" style="text-transform: uppercase; font-size: 14px;">AUTHORIZED SIGNATORY</b><br>
             <i id="paper-desig" class="paper-desig" contenteditable="true" style="font-size: 13px;"></i>
         `;
@@ -2333,40 +2366,79 @@ function restoreLetter(item) {
 
 // --- [3. YOUR FEATURES (Updated & Safe)] ---
 
-// === DOWNLOAD PDF (HINDI FIX PRESERVED) ===
-function downloadPDF() {
-    // AB HUM 'document-container' KO PDF BANAYENGE (Sare Page Aayenge)
-    const element = document.getElementById('document-container');
-    
-    // Hindi Fix: Sabhi pages ka editable band karna hoga
-    const bodies = document.querySelectorAll('.letter-body');
-    bodies.forEach(b => b.setAttribute('contenteditable', 'false'));
+// === DOWNLOAD PDF (HINDI & ALL LANGUAGES FIXED) ===
+async function downloadPDF() {
+    // 1. Show loading indicator on the button
+    const pdfBtn = document.querySelector('.btn-action.pdf');
+    const originalText = pdfBtn ? pdfBtn.innerHTML : '';
+    if (pdfBtn) {
+        pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> PREPARING PDF...';
+        pdfBtn.style.pointerEvents = 'none';
+        pdfBtn.style.opacity = '0.7';
+    }
 
-    const opt = {
-        margin:       0, // Apka purana margin (Layout na bigde isliye 0 rakha)
-        filename:     'OFFICIAL_LETTER.pdf',
-        image:        { type: 'jpeg', quality: 0.98 },
+    try {
+        // We use jsPDF from the existing bundle
+        if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF not found');
+        const { jsPDF } = window.jspdf;
         
-        html2canvas:  { 
-            scale: 2, 
-            useCORS: true, 
-            letterRendering: true,
-            scrollY: 0  // ✅ New Fix: Taaki scroll hone par bhi print sahi aaye
-        }, 
+        // A4 format, unit in mm, portrait
+        const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
         
-        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        
-        // ✅ MASTER FIX: Ye line text ko katne se rokegi (Sabse Jaruri)
-        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] } 
-    };
+        const pages = document.querySelectorAll('.print-page');
+        if (!pages || pages.length === 0) {
+            alert('No pages found to download.');
+            return;
+        }
 
-    html2pdf().set(opt).from(element).save().then(() => {
-        // Fix ke baad wapas editable true karo
+        // 2. Hide unwanted UI elements temporarily (disable contenteditable to remove cursors/outlines)
+        const bodies = document.querySelectorAll('.letter-body');
+        bodies.forEach(b => b.setAttribute('contenteditable', 'false'));
+
+        // 3. Process each page one by one using html2canvas (no cross-origin CSS = no SecurityError)
+        for (let i = 0; i < pages.length; i++) {
+            const page = pages[i];
+            const canvas = await html2canvas(page, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff',
+                allowTaint: true
+            });
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
+
+            if (i > 0) {
+                doc.addPage('a4', 'portrait');
+            }
+            doc.addImage(dataUrl, 'JPEG', 0, 0, 210, 297);
+        }
+
+        // 4. Unique filename (subject + date) taaki mil jaye aur overwrite na ho
+        const subjectEl = document.getElementById('subject');
+        const subject = subjectEl && subjectEl.value ? subjectEl.value.trim() : '';
+        const safeName = subject.replace(/[^\w\s\-\.]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'Letter';
+        const d = new Date();
+        const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '_' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+        const fileName = (safeName + '_' + dateStr + '.pdf').replace(/\.pdf\.pdf$/i, '.pdf');
+
+        doc.save(fileName);
+
+        // 5. Restore elements
         bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
-    }).catch(err => {
-        // Error aane par bhi editable wapas on hona chahiye
+    } catch (error) {
+        console.error('PDF Generation Error:', error);
+        alert('Failed to generate PDF. Check console for details.');
+        // Ensure restoration happens even on error
+        const bodies = document.querySelectorAll('.letter-body');
         bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
-    });
+    } finally {
+        // Restore button state
+        if (pdfBtn) {
+            pdfBtn.innerHTML = originalText;
+            pdfBtn.style.pointerEvents = 'auto';
+            pdfBtn.style.opacity = '1';
+        }
+    }
 }
 
 // === DOWNLOAD WORD (MULTI-PAGE FIX) ===
@@ -2382,10 +2454,16 @@ function downloadWord() {
     const footer = "</body></html>";
     
     const blob = new Blob(['\ufeff', header + content + footer], {type:'application/msword'});
-    const link = document.createElement('a'); 
-    link.href = URL.createObjectURL(blob); 
-    link.download = 'Letter.doc'; 
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    const subjEl = document.getElementById('subject');
+    const subj = subjEl && subjEl.value ? subjEl.value.trim() : '';
+    const safe = subj.replace(/[^\w\s\-\.]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'Letter';
+    const d = new Date();
+    const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    link.download = (safe + '_' + ds + '.doc').replace(/\.doc\.doc$/i, '.doc');
     link.click();
+    URL.revokeObjectURL(link.href);
 }
 
 // === COPY AND MAIL (UPDATED ID) ===
@@ -2610,13 +2688,45 @@ function formatDoc(cmd, value = null) {
     // 1. FONT SIZE CONTROL (+ / -)
     let currentFontSize = 11;
     function changeFontSize(amount) {
-        const body = document.getElementById('letter-body');
-        if(!body) return;
         currentFontSize += amount;
-        // Limit (8pt se 24pt tak)
         if (currentFontSize < 8) currentFontSize = 8;
         if (currentFontSize > 24) currentFontSize = 24;
-        body.style.fontSize = currentFontSize + 'pt';
+
+        const targets = document.querySelectorAll(
+            '.letter-body, .paper-dept, .meta-row, .paper-name, .paper-desig'
+        );
+        targets.forEach(el => {
+            el.style.fontSize = currentFontSize + 'pt';
+        });
+    }
+
+    function applySelectionFontSize(size) {
+        if (!size) return;
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) {
+            document.getElementById('fontSizeSelect').value = '';
+            return;
+        }
+        const range = sel.getRangeAt(0);
+        if (range.collapsed) {
+            document.getElementById('fontSizeSelect').value = '';
+            return;
+        }
+
+        const span = document.createElement('span');
+        span.style.fontSize = parseInt(size, 10) + 'pt';
+
+        try {
+            range.surroundContents(span);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } catch (e) {
+            console.warn('Font size apply failed:', e);
+        }
+
+        const lb = document.getElementById('letter-body');
+        if (lb) lb.focus({ preventScroll: true });
+        document.getElementById('fontSizeSelect').value = '';
     }
 
     // 2. SWAP BUTTON (Sender <-> Receiver)

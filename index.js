@@ -417,7 +417,12 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
             1. **NO HEADER**: Do NOT write 'Letter No', 'Date', or 'From' at the top. (System adds these).
             2. **NO SENDER NAME**: Do NOT write the Sender's Name or Designation at the end. (System adds these).
             3. **NO MARKDOWN**: Do NOT use **bold** symbols. Use <b> tag ONLY for Subject/Titles. Do NOT bold the whole body.
-            4. **FORMAT**: Use <br> for line breaks and <p> for paragraphs.
+            4. **FORMAT & SPACING**:
+               - Every paragraph MUST be inside a <p> tag.
+               - Do NOT create empty <p></p> tags.
+               - Do NOT use double <br><br> anywhere.
+               - Inside a paragraph, use at most a single <br> only when absolutely needed.
+               - There should be NO blank lines between paragraphs – just one <p> after another.
             5. CRITICAL DRAFTING RULES (READ CAREFULLY):
                 **NO PARAGRAPH NUMBERING**: This is the most important rule. 
                - Do NOT start the first line with "1.".
