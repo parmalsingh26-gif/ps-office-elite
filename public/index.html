@@ -12,7 +12,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Devanagari-safe font for clean Hindi PDF output -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
     <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
@@ -611,7 +610,9 @@ select.login-input option {
 .tool-btn { border: none; background: transparent; cursor: pointer; padding: 5px 10px; }
 .tool-btn:hover { background: #eee; border-radius: 4px; }
 /* === PREMIUM LOGIN DESIGN (Start) === */
-/* Google Fonts (Inter, Playfair) loaded via <link> in head */
+
+/* 1. Google Fonts Import */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600&display=swap');
 
 /* 2. Login Background (Royal Blue Gradient) */
 /* === 2. OFFICE BACKGROUND (With Photo & Shadow) === */
@@ -826,18 +827,18 @@ select.login-input option {
                     <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: white; padding: 0 10px; color: #94a3b8; font-size: 11px;">OR EMAIL</span>
                 </div>
 
-                <input type="email" id="login_email" class="login-input" placeholder="Email Address" aria-label="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="password" id="login_pass" class="login-input" placeholder="Password" aria-label="Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="email" id="login_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="password" id="login_pass" class="login-input" placeholder="Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 <button class="btn-login" onclick="emailLogin(event)" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
     Login Securely
 </button>
             </div>
 
             <div id="form-signup" style="display: none;">
-                <input type="text" id="reg_name" class="login-input" placeholder="Full Name" aria-label="Full Name" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="reg_mobile" class="login-input" placeholder="Mobile Number (+91)" aria-label="Mobile Number" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="email" id="reg_email" class="login-input" placeholder="Email Address" aria-label="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="password" id="reg_pass" class="login-input" placeholder="Create Password" aria-label="Create Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="text" id="reg_name" class="login-input" placeholder="Full Name" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="text" id="reg_mobile" class="login-input" placeholder="Mobile Number (+91)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="email" id="reg_email" class="login-input" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="password" id="reg_pass" class="login-input" placeholder="Create Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
                 <button class="btn-login" onclick="createAccount()" style="width: 100%; padding: 10px; background: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer;">Create New Account</button>
             </div>
 
@@ -849,8 +850,8 @@ select.login-input option {
         <div style="background: white; padding: 30px; border-radius: 12px; width: 320px; text-align: center; position: relative;">
             <span onclick="closeAdminPanel()" style="position: absolute; top: 10px; right: 15px; cursor: pointer; font-size: 20px; color: #999;">&times;</span>
             <h3 style="margin-top: 0; color: #b91c1c;">🛡️ Admin Access</h3>
-            <input type="text" id="admin_id" class="login-input" placeholder="Admin Username" aria-label="Admin Username" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-            <input type="password" id="admin_pass" class="login-input" placeholder="Secret Password" aria-label="Admin Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <input type="text" id="admin_id" class="login-input" placeholder="Admin Username" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <input type="password" id="admin_pass" class="login-input" placeholder="Secret Password" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
             <button class="btn-login" onclick="adminLoginFunc()" style="width: 100%; padding: 10px; background: #b91c1c; color: white; border: none; border-radius: 6px; cursor: pointer;">Unlock System</button>
             <p id="admin-status" style="margin-top: 10px; font-size: 12px; color: red;"></p>
         </div>
@@ -918,7 +919,7 @@ select.login-input option {
     
     <input type="hidden" id="currentDocType" value="Letter">
     <label style="font-size:10px; font-weight:bold; display:block; margin-top:8px; margin-bottom:4px;">Or custom format / tone:</label>
-    <input type="text" id="customDocType" placeholder="Or type custom format (e.g., News Report, Love Letter, Police FIR, Press Release)" aria-label="Custom document type" style="width:100%; padding:8px; margin-bottom:0; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box;">
+    <input type="text" id="customDocType" placeholder="Or type custom format (e.g., News Report, Love Letter, Police FIR, Press Release)" style="width:100%; padding:8px; margin-bottom:0; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box;">
 </div>
 
 <script>
@@ -946,7 +947,7 @@ select.login-input option {
     
     <div style="margin-top:5px;">
         <label style="font-size:10px; font-weight:bold;">Organization Type:</label>
-        <select id="orgType" class="login-input" style="color:black; background:white; margin-bottom:5px;" onchange="toggleManualInput()" aria-label="Organization type">
+        <select id="orgType" class="login-input" style="color:black; background:white; margin-bottom:5px;" onchange="toggleManualInput()">
     <option value="Railway">Indian Railways</option>
     <option value="Bank">Banking/Finance</option>
     <option value="SSC">SSC / Govt Office</option>
@@ -956,7 +957,7 @@ select.login-input option {
     <option value="None">None (No Header)</option>
 </select>
 
-<input type="text" id="manual-header-input" placeholder="Enter Custom Header Here..." aria-label="Custom header text" 
+<input type="text" id="manual-header-input" placeholder="Enter Custom Header Here..." 
        style="display:none; width:98%; padding:8px; margin-bottom:10px; border:1px solid #ccc; border-radius:4px; font-size:14px;">
 
 <script>
@@ -976,7 +977,7 @@ function toggleManualInput() {
     <div style="display:flex; gap:5px;">
         <div style="flex:1;">
             <label style="font-size:10px; font-weight:bold;">Language:</label>
-            <select id="letterLang" class="login-input" style="color:black; background:white; padding:8px;" aria-label="Letter language">
+            <select id="letterLang" class="login-input" style="color:black; background:white; padding:8px;">
                 <option value="English">🇬🇧 English</option>
                 <option value="Hindi">🇮🇳 Hindi</option>
                 <option value="Hinglish">🗣️ Hinglish</option>
@@ -1002,7 +1003,7 @@ function toggleManualInput() {
         </div>
         <div style="flex:1;">
             <label style="font-size:10px; font-weight:bold;">Tone:</label>
-            <select id="letterTone" class="login-input" style="color:black; background:white; padding:8px;" aria-label="Letter tone">
+            <select id="letterTone" class="login-input" style="color:black; background:white; padding:8px;">
                 <option value="Professional">👔 Official</option>
                 <option value="Polite">🙏 Polite</option>
                 <option value="Strict">⚖️ Strict</option>
@@ -1013,7 +1014,7 @@ function toggleManualInput() {
 
     <div style="margin-top:5px;">
         <label style="font-size:10px; font-weight:bold;">Quick Template:</label>
-        <select id="smartTemplate" class="login-input" style="color:black; background:white;" onchange="applyTemplate()" aria-label="Smart template">
+        <select id="smartTemplate" class="login-input" style="color:black; background:white;" onchange="applyTemplate()">
             <option value="">-- Select & Auto-Fill --</option>
             <option value="sick">🤒 Sick Leave (2 Days)</option>
             <option value="transfer">🚚 Transfer Request</option>
@@ -1033,31 +1034,31 @@ function toggleManualInput() {
 
 <label style="font-size:11px;">Header Logo:</label>
 <div style="display:flex; align-items:center; gap:5px;">
-    <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(); toggleClearBtn('logo')" style="width:100%;" aria-label="Upload logo image">
+    <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(); toggleClearBtn('logo')" style="width:100%;">
     <button id="btn-clear-logo" onclick="clearBranding('logo')" style="display:none; background:none; border:none; color:red; cursor:pointer; font-weight:bold;" title="Remove Logo">❌</button>
 </div>
 
 <label style="font-size:11px;">Watermark (Image OR Text):</label>
 <div style="display:flex; gap:5px; align-items:center;">
-    <input type="file" id="wmImgInput" accept="image/*" onchange="loadWatermarkImg(); toggleClearBtn('wm')" style="width:60%;" aria-label="Upload watermark image">
+    <input type="file" id="wmImgInput" accept="image/*" onchange="loadWatermarkImg(); toggleClearBtn('wm')" style="width:60%;">
     
     <button id="btn-clear-wm" onclick="clearBranding('wm')" style="display:none; background:none; border:none; color:red; cursor:pointer; font-weight:bold;">❌</button>
     
-    <input id="wmTextInput" placeholder="Text (e.g. URGENT)" oninput="loadWatermarkText()" style="width:40%;" aria-label="Watermark text">
+    <input id="wmTextInput" placeholder="Text (e.g. URGENT)" oninput="loadWatermarkText()" style="width:40%;">
 </div>
 
                 <span class="label-head">2. Series & Date</span>
                 <div style="display:flex; gap:5px;">
-                    <select id="folder" onchange="updatePreviewNo()" aria-label="Letter folder">
+                    <select id="folder" onchange="updatePreviewNo()">
                         <option value="GEN">General (GEN)</option>
                         <option value="IW">Inward (IW)</option>
                         <option value="OW">Outward (OW)</option>
                     </select>
-                    <input id="shopCode" value="632" placeholder="Code" aria-label="Shop code">
+                    <input id="shopCode" value="632" placeholder="Code">
                 </div>
-                <input id="letterDate" type="date" title="Leave empty for Today's Date" aria-label="Letter date">
+                <input id="letterDate" type="date" title="Leave empty for Today's Date">
                 <label style="font-size:10px; font-weight:bold; display:block; margin-top:8px; margin-bottom:4px;">Manual Letter No. (optional)</label>
-                <input id="manualLetterNo" type="text" placeholder="e.g. E/632/GEN/26/01/99" style="margin-bottom:0;" title="Leave blank for auto-increment" aria-label="Manual letter number">
+                <input id="manualLetterNo" type="text" placeholder="e.g. E/632/GEN/26/01/99" style="margin-bottom:0;" title="Leave blank for auto-increment">
 
                 <span class="label-head">3. Letter Content (Voice Enabled)</span>
                 <div style="text-align: right; margin-top: -20px; margin-bottom: 10px;">
@@ -1066,23 +1067,23 @@ function toggleManualInput() {
     </button>
         </div>
                 <div style="display:flex; gap:5px;">
-                    <input id="senderName" placeholder="Sender Name" aria-label="Sender name">
-                    <select id="sigSelect" style="width:50px;" onchange="applySignature()" aria-label="Signature">
+                    <input id="senderName" placeholder="Sender Name">
+                    <select id="sigSelect" style="width:50px;" onchange="applySignature()">
                         <option value="">⬇</option>
                     </select>
                 </div>
-                <input id="designation" placeholder="Designation" aria-label="Designation">
+                <input id="designation" placeholder="Designation">
                 
-<input id="receiverName" placeholder="To (Receiver Name)" aria-label="Receiver name">
-                    <input id="receiverAddress" placeholder="Receiver Address" aria-label="Receiver address">
-
-                    <input id="subject" placeholder="Subject" aria-label="Subject">
-                    <input id="reference" placeholder="Reference (Optional)" aria-label="Reference">
+                <input id="receiverName" placeholder="To (Receiver Name)">
+                <input id="receiverAddress" placeholder="Receiver Address">
+                
+                <input id="subject" placeholder="Subject">
+                <input id="reference" placeholder="Reference (Optional)">
                 <div style="margin-bottom: 10px; display: flex; gap: 10px;">
                             <button class="btn-small" style="background: #7c3aed; color: white; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold;" onclick="document.getElementById('scanInput').click()">
                                 <i class="fas fa-camera"></i> SCAN LETTER & OPTIONS
                             </button>
-                            <input type="file" id="scanInput" style="display: none" accept="image/*,application/pdf" onchange="scanLetter(this)" aria-label="Scan or upload document">
+                            <input type="file" id="scanInput" style="display: none" accept="image/*,application/pdf" onchange="scanLetter(this)">
                         </div>
                         ```
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; margin-top:10px;">
@@ -1091,11 +1092,11 @@ function toggleManualInput() {
         <i class="fas fa-microphone"></i> Speak
     </button>
 </div>
-                <textarea id="roughPoints" rows="5" placeholder="Points for the letter..." aria-label="Rough points for letter"></textarea>
+                <textarea id="roughPoints" rows="5" placeholder="Points for the letter..."></textarea>
                 
                 <span class="label-head">4. Attachments</span>
-                <textarea id="enclosures" rows="2" placeholder="Enclosures (e.g. Report A). Shift+Enter for new line" style="resize: vertical; min-height: 38px;" aria-label="Enclosures"></textarea>
-                <textarea id="copyTo" rows="2" placeholder="Copy To (e.g. DRM, Sr. DEE). Shift+Enter for new line" style="resize: vertical; min-height: 38px;" aria-label="Copy to"></textarea>
+                <textarea id="enclosures" rows="2" placeholder="Enclosures (e.g. Report A). Shift+Enter for new line" style="resize: vertical; min-height: 38px;"></textarea>
+                <textarea id="copyTo" rows="2" placeholder="Copy To (e.g. DRM, Sr. DEE). Shift+Enter for new line" style="resize: vertical; min-height: 38px;"></textarea>
 
                 <div class="action-row">
                     <button id="generateBtn" class="btn-generate" onclick="generateLetter()">✨ Generate & Save</button>
@@ -1109,15 +1110,15 @@ function toggleManualInput() {
             <div id="tab-history" class="form-section">
                 <span class="label-head">Sort &amp; Filter</span>
                 <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;">
-                    <select id="histSort" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;" aria-label="History sort order">
+                    <select id="histSort" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;">
                         <option value="newest">Date: Newest first</option>
                         <option value="oldest">Date: Oldest first</option>
                     </select>
-                    <select id="histFavFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;" aria-label="Filter by favorites">
+                    <select id="histFavFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:120px;">
                         <option value="all">Show All</option>
                         <option value="favorites">Show Only Favorites</option>
                     </select>
-                    <select id="histFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:100px;" aria-label="Filter by folder">
+                    <select id="histFilter" onchange="filterHistory()" style="margin-bottom:0; flex:1; min-width:100px;">
                         <option value="ALL">All Folders</option>
                         <option value="GEN">General</option>
                         <option value="IW">Inward</option>
@@ -1131,8 +1132,8 @@ function toggleManualInput() {
             <div id="tab-settings" class="form-section">
                 <span class="label-head">Signature Bank</span>
                 <p style="font-size:11px; color:#666;">Save officers' details here for quick access.</p>
-                <input id="newSigName" placeholder="Name" aria-label="Signature name">
-                <input id="newSigDesig" placeholder="Designation" aria-label="Signature designation">
+                <input id="newSigName" placeholder="Name">
+                <input id="newSigDesig" placeholder="Designation">
                 <button class="btn-small" style="background:var(--gold); color:black; width:100%;" onclick="saveSignature()">➕ Add to Bank</button>
                 
                 <div id="sigList" style="margin-top:15px; padding-top:10px; border-top:1px solid #eee;"></div>
@@ -1158,7 +1159,7 @@ function toggleManualInput() {
         <div id="template-modal-overlay" class="template-modal-overlay">
             <div class="template-modal-box">
                 <h4>Save as Quick Template</h4>
-                <input type="text" id="template-modal-title" placeholder="Template name (e.g. Weekly Report)" aria-label="Template name">
+                <input type="text" id="template-modal-title" placeholder="Template name (e.g. Weekly Report)">
                 <div class="modal-actions">
                     <button type="button" class="btn-small" style="background:#94a3b8;" onclick="closeSaveTemplateModal()">Cancel</button>
                     <button type="button" class="btn-small" style="background:var(--gold); color:#0f172a;" onclick="saveTemplateFromModal()">Save</button>
@@ -1175,7 +1176,7 @@ function toggleManualInput() {
 
     <button class="tool-btn-adv" onclick="changeFontSize(1)" title="Increase Size"><i class="fas fa-plus"></i></button>
     <button class="tool-btn-adv" onclick="changeFontSize(-1)" title="Decrease Size"><i class="fas fa-minus"></i></button>
-    <select id="fontSizeSelect" class="tool-font-size" onchange="applySelectionFontSize(this.value)" title="Selected text size" aria-label="Font size">
+    <select id="fontSizeSelect" class="tool-font-size" onchange="applySelectionFontSize(this.value)" title="Selected text size">
         <option value="">Size</option>
         <option value="10">10 pt</option>
         <option value="11">11 pt</option>
@@ -1185,7 +1186,7 @@ function toggleManualInput() {
         <option value="16">16 pt</option>
         <option value="18">18 pt</option>
     </select>
-    <select id="lineSpacingSelect" class="tool-font-size" onchange="applyLineSpacing(this.value)" title="Line spacing" aria-label="Line spacing">
+    <select id="lineSpacingSelect" class="tool-font-size" onchange="applyLineSpacing(this.value)" title="Line spacing">
         <option value="">Line</option>
         <option value="1">1</option>
         <option value="1.15">1.15</option>
@@ -1193,7 +1194,7 @@ function toggleManualInput() {
         <option value="1.5">1.5</option>
         <option value="2">2</option>
     </select>
-    <select id="paraSpacingSelect" class="tool-font-size" onchange="applyParaSpacing(this.value)" title="Paragraph spacing" aria-label="Paragraph spacing">
+    <select id="paraSpacingSelect" class="tool-font-size" onchange="applyParaSpacing(this.value)" title="Paragraph spacing">
         <option value="">Para</option>
         <option value="0">0</option>
         <option value="4">4px</option>
@@ -1768,10 +1769,6 @@ Write continuous, tight paragraphs without extra spacing.] USER REQUEST: ${point
 
         const data = await res.json();
         stopLoading(); // Animation OFF
-        if (!res.ok) {
-            alert(data.result || data.message || data.error || "Generation failed.");
-            return;
-        }
 
         // Update Preview
         document.getElementById('out-no').innerText = "No: " + (data.letterNo || "DRAFT");
@@ -1811,11 +1808,10 @@ Write continuous, tight paragraphs without extra spacing.] USER REQUEST: ${point
         // Default Case
         deptHeader.innerText = "GOVERNMENT OF INDIA";
     }
-    // 1. Letter Body (strip script/events to reduce XSS risk)
+    // 1. Letter Body
         const bodyEl = document.getElementById('letter-body');
-        if (bodyEl && data.result) {
-            var safe = String(data.result).replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
-            bodyEl.innerHTML = safe;
+        if (bodyEl) {
+            bodyEl.innerHTML = data.result;
         }
 
         // 2. Extras (Safe Mode)
@@ -1973,7 +1969,7 @@ async function generateLetter() {
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.result || data.message || data.error || "Generation Failed");
+        if (!res.ok) throw new Error(data.error || "Generation Failed");
 
         // --- UI UPDATE ---
         const allPages = document.querySelectorAll('.print-page');
@@ -2110,28 +2106,23 @@ async function generateLetter() {
             return;
         }
 
-        // 4. Render each item (escape to prevent XSS)
-        function escapeHtml(s) {
-            if (s == null || s === undefined) return '';
-            var t = String(s);
-            return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-        }
+        // 4. Render each item with Letter No, Date, Subject + Favorite & Delete buttons
         filtered.forEach(item => {
             const div = document.createElement('div');
             div.className = 'history-item';
 
-            const letterNo = escapeHtml(item.letter_no || item.letterNo || item.autoLetterNo || "Draft Mode");
-            const letterDate = escapeHtml(item.date || item.formattedDate || "Date Missing");
+            const letterNo = item.letter_no || item.letterNo || item.autoLetterNo || "Draft Mode";
+            const letterDate = item.date || item.formattedDate || "Date Missing";
             const subject = item.topic || item.subject || "(No Subject)";
-            const subjectShort = escapeHtml(subject.length > 50 ? subject.substring(0, 50) + "..." : subject);
-            const status = escapeHtml(item.status || "Draft");
-            const folderName = escapeHtml(item.folder || "General");
-            const receiverInfo = escapeHtml(item.receiver || item.receiverName || "Unknown");
+            const subjectShort = subject.length > 50 ? subject.substring(0, 50) + "..." : subject;
+            const status = item.status || "Draft";
+            const folderName = item.folder || "General";
+            const receiverInfo = item.receiver || item.receiverName || "Unknown";
             const isFav = !!item.isFavorite;
-            const letterId = escapeHtml(item._id);
+            const letterId = item._id;
 
             let badgeColor = "var(--primary)";
-            const upperNo = String((item.letter_no || item.letterNo || '')).toUpperCase();
+            const upperNo = String(letterNo).toUpperCase();
             if (upperNo.includes("IW") || upperNo.includes("INWARD")) badgeColor = "#dc2626";
             if (upperNo.includes("OW") || upperNo.includes("OUTWARD")) badgeColor = "#16a34a";
 
@@ -2167,34 +2158,24 @@ async function generateLetter() {
         });
     }
 
-        function getCurrentUserId() {
-            try {
-                var u = JSON.parse(localStorage.getItem('user') || '{}');
-                return u._id || u.userId || null;
-            } catch (e) { return null; }
-        }
         async function toggleFavorite(letterId) {
             if (!letterId) return;
-            var userId = getCurrentUserId();
-            if (!userId) { alert('Please log in.'); return; }
             try {
-                const res = await fetch('/api/letter/favorite', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId, userId }) });
+                const res = await fetch('/api/letter/favorite', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId }) });
                 const data = await res.json();
                 if (data.success) {
                     const item = ALL_HISTORY.find(l => l._id === letterId);
                     if (item) item.isFavorite = data.isFavorite;
                     filterHistory();
-                } else alert(data.message || 'Failed');
+                }
             } catch (e) { console.error(e); }
         }
 
         async function softDeleteLetter(letterId) {
             if (!letterId) return;
-            var userId = getCurrentUserId();
-            if (!userId) { alert('Please log in.'); return; }
             if (!confirm('Remove this letter from your history? You can still access it as admin.')) return;
             try {
-                const res = await fetch('/api/letter/delete', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId, userId }) });
+                const res = await fetch('/api/letter/delete', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ letterId }) });
                 const data = await res.json();
                 if (data.success) {
                     await loadHistory();
@@ -2205,10 +2186,10 @@ async function generateLetter() {
         function restoreLetter(item) {
             // === 1. RESTORE PREVIEW (PAPER) ===
             // FIX: 'finalContent' use kar rahe hain jo backend me save hua tha
-            var contentToRestore = item.finalContent || item.content || "<p>Error: Content missing.</p>";
-            contentToRestore = String(contentToRestore).replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
+            const contentToRestore = item.finalContent || item.content || "<p>Error: Content missing.</p>";
+            
             const bodyEl = document.getElementById('letter-body');
-            if (bodyEl) bodyEl.innerHTML = contentToRestore;
+            if (bodyEl) bodyEl.innerHTML = contentToRestore; // .replace() ki zaroorat nahi ab
 
             const noEl = document.getElementById('out-no');
             if (noEl) noEl.innerText = "No: " + (item.letter_no || item.letterNo || "");
@@ -3038,7 +3019,7 @@ function formatDoc(cmd, value = null) {
         <h3 style="margin: 0; color: #1f2937; font-size: 20px;">Scan Complete!</h3>
         <div style="margin: 10px 0; background: #f0fdf4; padding: 8px; border-radius: 8px; display: inline-block;">
     <label style="font-size: 12px; font-weight: bold; color: #166534;">Target Pages:</label>
-    <input type="number" id="targetPages" value="1" min="1" max="5" style="width: 50px; padding: 4px; border: 1px solid #ccc; text-align: center; border-radius: 4px;" aria-label="Number of pages">
+    <input type="number" id="targetPages" value="1" min="1" max="5" style="width: 50px; padding: 4px; border: 1px solid #ccc; text-align: center; border-radius: 4px;">
 </div>
         <p style="color: #6b7280; font-size: 14px; margin-top: 5px; margin-bottom: 25px;">I have read the document. Select an action:</p>
         
@@ -3065,7 +3046,7 @@ function formatDoc(cmd, value = null) {
             </button>
 
             <div style="text-align: left; background: #f9fafb; padding: 10px; border-radius: 12px; border: 1px solid #e5e7eb;">
-                <input type="text" id="customScanInput" placeholder="Ex: Translate to Hindi..." style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; outline: none;" aria-label="Custom scan instruction">
+                <input type="text" id="customScanInput" placeholder="Ex: Translate to Hindi..." style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; outline: none;">
                 <button onclick="applyScanAction('custom')" style="width: 100%; margin-top: 8px; padding: 10px; background: #1f2937; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;">Go</button>
             </div>
 
@@ -3327,11 +3308,10 @@ function formatDoc(cmd, value = null) {
             const data = await res.json();
             
             if(data.success) {
+                // Login Pass!
                 alert("Login Successful! Welcome Sir.");
-                var u = data.user || {};
-                if (data.adminToken) u.adminToken = data.adminToken;
-                localStorage.setItem('user', JSON.stringify(u));
-                location.reload();
+                localStorage.setItem('user', JSON.stringify(data.user));
+                location.reload(); 
             } else {
                 status.innerText = "❌ Galat Password!";
             }
@@ -3368,19 +3348,14 @@ function formatDoc(cmd, value = null) {
     // Dashboard kholne ka logic
     window.showAdminDashboard = async function() {
         document.getElementById('admin-dashboard').style.display = 'flex';
-        var user = null;
-        try { user = JSON.parse(localStorage.getItem('user') || '{}'); } catch(e) {}
-        var adminToken = user && user.adminToken;
+        
+        // Data mangwana (Server se)
         try {
-            const res = await fetch('/api/admin/stats', {
-                headers: adminToken ? { 'Authorization': 'Bearer ' + adminToken } : {}
-            });
+            const res = await fetch('/api/admin/stats');
             const data = await res.json();
-            if (data.success) {
+            if(data.success) {
                 document.getElementById('stat-users').innerText = data.userCount;
                 document.getElementById('stat-letters').innerText = data.letterCount;
-            } else if (res.status === 401) {
-                alert('Session expired. Please log in as Admin again.');
             }
         } catch(e) {
             console.log("Stats Error");
@@ -3413,28 +3388,29 @@ function formatDoc(cmd, value = null) {
         document.getElementById('user-list-modal').style.display = 'flex';
         const container = document.getElementById('users-container');
         container.innerHTML = '<p style="text-align: center;">Loading...</p>';
-        var user = null;
-        try { user = JSON.parse(localStorage.getItem('user') || '{}'); } catch(e) {}
-        var adminToken = user && user.adminToken;
 
         try {
-            const res = await fetch('/api/admin/users', {
-                headers: adminToken ? { 'Authorization': 'Bearer ' + adminToken } : {}
-            });
+            const res = await fetch('/api/admin/users');
             const data = await res.json();
 
-            if (data.success && data.users && data.users.length > 0) {
-                container.innerHTML = "";
-                function esc(s) { if (s == null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-                data.users.forEach(function(u) {
-                    var date = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '';
-                    var item = '<div style="background: rgba(255,255,255,0.05); padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: center; gap: 15px;">' +
-                        '<img src="' + esc(u.photo || 'https://ui-avatars.com/api/?name=User') + '" style="width: 40px; height: 40px; border-radius: 50%;" onerror="this.src=\'https://ui-avatars.com/api/?name=User\'">' +
-                        '<div><strong style="color: white;">' + esc(u.name) + '</strong><span style="color: #94a3b8; font-size: 12px;">' + esc(u.email) + '</span><div style="font-size: 10px; color: #64748b;">Joined: ' + esc(date) + '</div></div></div>';
+            if(data.success && data.users.length > 0) {
+                container.innerHTML = ""; // Purana clear karo
+                
+                // Har user ke liye card banao
+                data.users.forEach(user => {
+                    const date = new Date(user.createdAt).toLocaleDateString();
+                    const item = `
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid #3b82f6; display: flex; align-items: center; gap: 15px;">
+                            <img src="${user.photo || 'https://ui-avatars.com/api/?name=User'}" style="width: 40px; height: 40px; border-radius: 50%;">
+                            <div>
+                                <strong style="color: white; display: block;">${user.name}</strong>
+                                <span style="color: #94a3b8; font-size: 12px;">${user.email}</span>
+                                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Joined: ${date}</div>
+                            </div>
+                        </div>
+                    `;
                     container.innerHTML += item;
                 });
-            } else if (res.status === 401) {
-                container.innerHTML = '<p style="text-align: center; color: orange;">Please log in as Admin again.</p>';
             } else {
                 container.innerHTML = '<p style="text-align: center;">No users found.</p>';
             }

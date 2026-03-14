@@ -1,9 +1,5 @@
 require('dotenv').config();
 const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
-const jwt = require('jsonwebtoken');
 const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
 const admin = require("firebase-admin");
@@ -12,78 +8,37 @@ const User = require('./models/User');
 const Letter = require('./models/Letter');
 const Template = require('./models/Template');
 
-// Env validation at startup
-const requiredEnv = ['MONGODB_URI', 'GEMINI_API_KEY'];
-for (const key of requiredEnv) {
-    if (!process.env[key]) {
-        console.error(`❌ Missing required env: ${key}`);
-        process.exit(1);
-    }
-}
-
-const JWT_SECRET = process.env.JWT_SECRET || process.env.ADMIN_PASSWORD || 'psg-office-secret-change-in-production';
-const MASTER_KEY = process.env.MASTER_KEY || "PSG_BOSS_2026";
-
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
 });
 console.log("🔥 Firebase Admin Connected");
 const mongoose = require('mongoose');
 
+// MongoDB Connect (New Code)
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log("✅ MongoDB Atlas Connected"))
-  .catch((err) => { console.log("❌ MongoDB Error:", err); process.exit(1); });
+  .catch((err) => console.log("❌ MongoDB Error:", err));
 const app = express();
 
-app.use(cors());
-app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
 app.use(express.static('public'));
-
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, message: { success: false, message: 'Too many attempts' } });
-const generateLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, message: { result: 'Rate limit. Try again in a minute.' } });
-
-// SQLite (legacy) - must exist before /api/login legacy branch
-let db = null;
-try {
-    db = new sqlite3.Database('./psg_office.db', (err) => {
-        if (err) console.error("❌ DB Error:", err.message);
-        else console.log('✅ PSG ENTERPRISE DATABASE CONNECTED.');
-    });
-} catch (e) { console.error("SQLite init:", e.message); }
-
 // ==========================================
-// 🚀 SINGLE LOGIN API: Firebase + Legacy (no duplicate route)
+// 🚀 SMART LOGIN API (Fixed & Crash Proof)
 // ==========================================
-app.post('/api/login', loginLimiter, async (req, res) => {
-    const { token, email, name, photo, mobile, type, uid, username, password } = req.body;
+app.post('/api/login', async (req, res) => {
+    const { token, email, name, photo, mobile, type, uid } = req.body;
 
-    // ----- LEGACY: username + password (SQLite) -----
-    if (username != null && password != null && !token && !type) {
-        if (!db) return res.status(503).json({ success: false, message: "Legacy login not available" });
-        return db.get(`SELECT * FROM users WHERE username = ? AND password = ?`, [username, password], (err, row) => {
-            if (err || !row) return res.status(401).json({ error: "Invalid ID or Password" });
-            res.json({
-                success: true,
-                userId: row.id,
-                role: row.role,
-                username: row.username,
-                user: { _id: String(row.id), name: row.username, email: row.username, role: row.role }
-            });
-        });
-    }
-
-    // ----- FIREBASE / MongoDB path -----
     try {
         let userEmail = email;
         let userName = name;
         let userPhoto = photo;
         let googleId = uid;
 
+        // 1. Google Login Verification Sabse Pehle Karein
         if (type === 'google' && token) {
             try {
                 const decodedToken = await admin.auth().verifyIdToken(token);
-                userEmail = decodedToken.email;
+                userEmail = decodedToken.email; // Frontend ne email nahi diya, par token se nikal liya!
                 userName = decodedToken.name || userName;
                 userPhoto = decodedToken.picture || userPhoto;
                 googleId = decodedToken.uid || googleId;
@@ -92,6 +47,8 @@ app.post('/api/login', loginLimiter, async (req, res) => {
             }
         }
 
+        // 2. Ab check karein ki Email mila ya nahi (Chahe frontend se, ya Google Token se)
+        // YAHAN error pakda jayega!
         if (!userEmail) {
             return res.status(400).json({ success: false, message: "Email is required" });
         }
@@ -100,25 +57,36 @@ app.post('/api/login', loginLimiter, async (req, res) => {
             userName = userEmail.split('@')[0];
         }
 
+        // 3. Database mein User dhoondho
         let user = await User.findOne({ email: userEmail });
 
         if (!user) {
             console.log("🆕 Creating New User in MongoDB:", userName);
-            const newUserData = {
+            
+            // --- DUP KEY FIX START ---
+            const newUserData = { 
                 name: userName,
-                email: userEmail,
-                photo: userPhoto || "https://ui-avatars.com/api/?name=" + userName,
-                mobile: mobile || "",
+                email: userEmail, 
+                photo: userPhoto || "https://ui-avatars.com/api/?name=" + userName, 
+                mobile: mobile || "", 
                 role: 'user'
             };
-            if (googleId) newUserData.googleId = googleId;
+
+            // Agar user ne Google se login kiya hai, tabhi googleId database me bhejo
+            if (googleId) {
+                newUserData.googleId = googleId;
+            }
+            // --- DUP KEY FIX END ---
+
             user = new User(newUserData);
+            
             try {
                 await user.save();
             } catch (dbError) {
                 console.error("❌ MongoDB Save Error:", dbError.message);
                 return res.status(400).json({ success: false, message: "Database rejected data: " + dbError.message });
             }
+
         } else {
             console.log("👤 User Found in MongoDB:", userName);
             if (mobile && !user.mobile) {
@@ -128,78 +96,80 @@ app.post('/api/login', loginLimiter, async (req, res) => {
         }
 
         res.json({ success: true, user });
+
     } catch (error) {
         console.error("Critical Login Error:", error);
         res.status(500).json({ success: false, message: "Server Database Error" });
     }
 });
-
 // ==========================================
-// 🔒 SECURE ADMIN LOGIN + JWT PROTECTION
+// 🔒 SECURE ADMIN LOGIN (Hidden from Public)
 // ==========================================
-function requireAdmin(req, res, next) {
-    const authHeader = req.headers.authorization;
-    const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-    if (!token) return res.status(401).json({ success: false, message: "Admin token required" });
+// --- ADMIN STATS ROUTE (Real Database Connected) ---
+app.get('/api/admin/stats', async (req, res) => {
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-        if (decoded.role !== 'admin') return res.status(403).json({ success: false, message: "Admin only" });
-        req.admin = decoded;
-        next();
-    } catch (e) {
-        return res.status(401).json({ success: false, message: "Invalid or expired token" });
-    }
-}
-
-app.post('/api/admin-login', loginLimiter, (req, res) => {
-    const { username, password } = req.body;
-    const SECURE_USER = process.env.ADMIN_USERNAME || "default_admin";
-    const SECURE_PASS = process.env.ADMIN_PASSWORD || "default_pass";
-
-    if (username === SECURE_USER && password === SECURE_PASS) {
-        const adminUser = {
-            name: "System Admin",
-            email: "admin@nyaysahayak.com",
-            photo: "https://ui-avatars.com/api/?name=Admin+Boss&background=0D8ABC&color=fff",
-            role: "admin"
-        };
-        const adminToken = jwt.sign({ role: 'admin', sub: 'system' }, JWT_SECRET, { expiresIn: '8h' });
-        console.log("🚨 Admin Login Access Granted!");
-        res.json({ success: true, user: adminUser, adminToken });
-    } else {
-        console.log("❌ Failed Admin Attempt:", username);
-        res.status(401).json({ success: false, message: "Invalid Access Credentials" });
-    }
-});
-
-app.get('/api/admin/stats', requireAdmin, async (req, res) => {
-    try {
+        // 1. Users gino
         const userCount = await User.countDocuments();
+
+        // 2. Letters gino (Try-Catch taaki error na aaye)
         let letterCount = 0;
         try {
             letterCount = await Letter.countDocuments();
         } catch (err) {
             console.log("Letter counting error:", err.message);
         }
-        res.json({ success: true, userCount, letterCount });
+        
+        // 3. Jawab bhejo
+        res.json({ success: true, userCount: userCount, letterCount: letterCount }); 
     } catch (e) {
         console.error("Stats Error:", e);
         res.json({ success: false, userCount: 0, letterCount: 0 });
     }
 });
-
-app.get('/api/admin/users', requireAdmin, async (req, res) => {
+// --- ADMIN: GET USER LIST (Naya Code) ---
+app.get('/api/admin/users', async (req, res) => {
     try {
+        // Database se users ki list mangwana
         const users = await User.find({}, 'name email mobile photo role createdAt');
-        res.json({ success: true, users });
+        res.json({ success: true, users: users });
     } catch (e) {
         console.error(e);
         res.json({ success: false, message: "Error fetching users" });
     }
 });
+app.post('/api/admin-login', (req, res) => {
+    const { username, password } = req.body;
+
+    // 1. यहाँ अपना पासवर्ड सेट करें
+    const SECURE_USER = process.env.ADMIN_USERNAME || "default_admin"; 
+    const SECURE_PASS = process.env.ADMIN_PASSWORD || "default_pass";// <--- यह पासवर्ड HTML में नहीं दिखेगा
+
+    // 2. चेक करें
+    if (username === SECURE_USER && password === SECURE_PASS) {
+        const adminUser = { 
+            name: "System Admin", 
+            email: "admin@nyaysahayak.com",
+            photo: "https://ui-avatars.com/api/?name=Admin+Boss&background=0D8ABC&color=fff",
+            role: "admin"
+        };
+        console.log("🚨 Admin Login Access Granted!");
+        res.json({ success: true, user: adminUser });
+    } else {
+        console.log("❌ Failed Admin Attempt:", username);
+        res.status(401).json({ success: false, message: "Invalid Access Credentials" });
+    }
+});
+
+// ========================================================
+// 1. DATABASE CONNECTION & SETUP
+// ========================================================
+const db = new sqlite3.Database('./psg_office.db', (err) => {
+    if (err) console.error("❌ DB Error:", err.message);
+    else console.log('✅ PSG ENTERPRISE DATABASE CONNECTED.');
+});
 
 // Create Tables (Agar nahi hain to ban jayenge)
-if (db) db.serialize(() => {
+db.serialize(() => {
     // Users Table
     db.run(`CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -249,7 +219,7 @@ if (db) db.serialize(() => {
 
     columnsToAdd.forEach(item => {
         db.run(`ALTER TABLE ${item.table} ADD COLUMN ${item.col} ${item.type}`, (err) => {
-            if (err && !/duplicate column name/i.test(err.message)) console.error("ALTER TABLE error:", err.message);
+            // Error ignore karo agar column pehle se hai
         });
     });
 });
@@ -259,36 +229,56 @@ if (db) db.serialize(() => {
 // 2. AUTHENTICATION (Login / Signup)
 // ========================================================
 
-// SIGNUP (legacy SQLite)
+// SIGNUP
 app.post('/api/signup', (req, res) => {
-    if (!db) return res.status(503).json({ error: "Signup not available" });
     const { username, password, secretCode } = req.body;
-    let role = 'user';
-    if (secretCode === MASTER_KEY) role = 'admin';
-    db.run(`INSERT INTO users (username, password, role) VALUES (?, ?, ?)`, [username, password, role], function(err) {
-        if (err) return res.status(400).json({ error: "Username already taken!" });
-        res.json({ success: true, msg: role === 'admin' ? "✅ Admin Account Created!" : "✅ User Account Created!" });
+    
+    // 🔥 MASTER KEY LOGIC (Security)
+    const MASTER_KEY = "PSG_BOSS_2026"; 
+    let role = 'user'; // Default
+
+    if (secretCode === MASTER_KEY) {
+        role = 'admin'; // Sirf code match hone par Admin
+    }
+
+    db.run(`INSERT INTO users (username, password, role) VALUES (?, ?, ?)`, 
+        [username, password, role], 
+        function(err) {
+            if (err) return res.status(400).json({ error: "Username already taken!" });
+            
+            res.json({ 
+                success: true, 
+                msg: role === 'admin' ? "✅ Admin Account Created!" : "✅ User Account Created!" 
+            });
+        }
+    );
+});
+
+// LOGIN
+app.post('/api/login', (req, res) => {
+    const { username, password } = req.body;
+    db.get(`SELECT * FROM users WHERE username = ? AND password = ?`, [username, password], (err, row) => {
+        if (err || !row) return res.status(401).json({ error: "Invalid ID or Password" });
+        res.json({ success: true, userId: row.id, role: row.role, username: row.username });
     });
 });
+
 
 // ========================================================
 // 3. SIGNATURE BANK API
 // ========================================================
 
 app.post('/api/signature/add', (req, res) => {
-    if (!db) return res.status(503).json({ error: "DB not available" });
     const { userId, name, designation } = req.body;
     db.run(`INSERT INTO signatures (user_id, name, designation) VALUES (?, ?, ?)`, [userId, name, designation], function(err) {
-        if (err) return res.status(500).json({ error: "DB Error" });
-        res.json({ success: true, id: this.lastID });
+        if(err) return res.status(500).json({error: "DB Error"});
+        res.json({success: true, id: this.lastID});
     });
 });
 
 app.get('/api/signature/list', (req, res) => {
-    if (!db) return res.json([]);
     const { userId } = req.query;
     db.all(`SELECT * FROM signatures WHERE user_id = ?`, [userId], (err, rows) => {
-        if (err) return res.status(500).json({ error: "DB Error" });
         res.json(rows || []);
     });
 });
@@ -298,13 +288,10 @@ app.get('/api/signature/list', (req, res) => {
 // 4. GENERATE LETTER (AI + Auto Numbering)
 // ========================================================
 // --- 4. GENERATE LETTER (Final Fixed & Upgraded Logic) ---
-app.post('/api/generate', generateLimiter, async (req, res) => {
+app.post('/api/generate', async (req, res) => {
     try {
+        // 1. Data Receive
         const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language } = req.body;
-
-        if (!userId || userId === 'null' || userId === 'undefined') {
-            return res.status(401).json({ result: "Please log in to generate letters." });
-        }
 
         // 2. Date & Series Logic
         const dateObj = userDate ? new Date(userDate) : new Date();
@@ -495,8 +482,24 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
         // Iske neeche aapka purana DB Save wala code shuru hoga...
         // const newLetter = new Letter({ ... finalContent: cleanText ... })
 
-        // Step A: userId already validated above
-        const finalUserId = userId;
+        // --- 5. Save to MongoDB (BRAHMASTRA MODE 🛡️) ---
+        
+        // Step A: ID Dhundo (User ki ya Admin ki)
+        let finalUserId = userId;
+        
+        // Agar userId nahi mili, to Admin dhundo
+        if (!finalUserId) {
+            console.log("⚠️ User ID missing. Finding backup...");
+            const adminUser = await User.findOne();
+            
+            if (adminUser) {
+                finalUserId = adminUser._id;
+                console.log("✅ Backup found: Admin ID used.");
+            } else {
+                finalUserId = "000000000000000000000000"; 
+                console.log("⚠️ No User found. Using Dummy ID.");
+            }
+        }
 
         // Step B: Ab Save Karo (folder/letter_no ab schema me hain, isliye persist honge)
         const newLetter = new Letter({
@@ -528,29 +531,37 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
 // ========================================================
 // 5. HISTORY & STATUS API
 // ========================================================
-// --- 5. HISTORY API (Secure: role from DB, not from body) ---
+// --- 5. HISTORY API (Final Secure Version 🔒) ---
 app.post('/api/history', async (req, res) => {
-    const { userId } = req.body;
+    const { userId, role } = req.body;
 
     try {
-        if (!userId || userId === 'null' || userId === 'undefined') {
-            return res.json([]);
-        }
-
-        const user = await User.findById(userId).lean();
-        if (!user) return res.json([]);
-
         let letters;
-        if (user.role === 'admin') {
+
+        // SCENARIO 1: ADMIN (Sabka Data, deleted bhi dikhenge)
+        if (role === 'admin') {
             console.log("🛡️ Admin viewing ALL history");
-            letters = await Letter.find().sort({ createdAt: -1 }).lean();
-        } else {
+            letters = await Letter.find()
+                .sort({ createdAt: -1 })
+                .lean();
+        }
+        // SCENARIO 2: NORMAL USER (Sirf apna + soft-delete nahi hue)
+        else if (userId && userId !== 'null' && userId !== 'undefined') {
             console.log(`👤 User viewing OWN history: ${userId}`);
             letters = await Letter.find({
                 userId,
                 isDeletedForUser: { $ne: true }
-            }).sort({ createdAt: -1 }).lean();
+            })
+                .sort({ createdAt: -1 })
+                .lean();
         }
+        // SCENARIO 3: LOGOUT/ERROR
+        else {
+            console.log("⚠️ No ID found. Showing Empty List for security.");
+            letters = [];
+        }
+
+        // Response mein letter_no, date, topic, isFavorite zaroor bhejo (fields already in doc)
         res.json(letters);
     } catch (e) {
         console.error("History Error:", e);
@@ -558,21 +569,14 @@ app.post('/api/history', async (req, res) => {
     }
 });
 
-// --- Toggle Favorite (owner or admin only) ---
+// --- Toggle Favorite (single letter) ---
 app.put('/api/letter/favorite', async (req, res) => {
     try {
-        const { letterId, userId } = req.body;
+        const { letterId } = req.body;
         if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
-        if (!userId) return res.status(401).json({ success: false, message: 'Login required' });
 
         const letter = await Letter.findById(letterId);
         if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
-
-        const uid = letter.userId && letter.userId.toString();
-        if (uid !== userId) {
-            const u = await User.findById(userId);
-            if (!u || u.role !== 'admin') return res.status(403).json({ success: false, message: 'Not allowed' });
-        }
 
         letter.isFavorite = !letter.isFavorite;
         await letter.save();
@@ -583,23 +587,19 @@ app.put('/api/letter/favorite', async (req, res) => {
     }
 });
 
-// --- Soft Delete (owner or admin only) ---
+// --- Soft Delete (single letter only; DB se delete nahi) ---
 app.put('/api/letter/delete', async (req, res) => {
     try {
-        const { letterId, userId } = req.body;
+        const { letterId } = req.body;
         if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
-        if (!userId) return res.status(401).json({ success: false, message: 'Login required' });
 
-        const letter = await Letter.findById(letterId);
+        const letter = await Letter.findByIdAndUpdate(
+            letterId,
+            { isDeletedForUser: true },
+            { new: true }
+        );
         if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
 
-        const uid = letter.userId && letter.userId.toString();
-        if (uid !== userId) {
-            const u = await User.findById(userId);
-            if (!u || u.role !== 'admin') return res.status(403).json({ success: false, message: 'Not allowed' });
-        }
-
-        await Letter.findByIdAndUpdate(letterId, { isDeletedForUser: true });
         res.json({ success: true, message: 'Letter removed from your history' });
     } catch (e) {
         console.error("Soft Delete Error:", e);
@@ -696,18 +696,15 @@ app.post('/api/voice-fill', (req, res) => {
 const PORT = 3001;
 const HOST = '0.0.0.0'; // Mobile se test: same WiFi pe phone me is IP se kholo
 app.listen(PORT, HOST, () => {
+    const os = require('os');
+    const nets = os.networkInterfaces();
     let lan = 'http://localhost:' + PORT;
-    try {
-        const os = require('os');
-        const nets = os.networkInterfaces();
-        if (nets) {
-            for (const name of Object.keys(nets)) {
-                for (const n of nets[name]) {
-                    if (n.family === 'IPv4' && !n.internal) { lan = `http://${n.address}:${PORT}`; break; }
-                }
-            }
+    for (const name of Object.keys(nets)) {
+        for (const n of nets[name]) {
+            if (n.family === 'IPv4' && !n.internal) { lan = `http://${n.address}:${PORT}`; break; }
         }
-    } catch (e) { /* ignore in restricted env */ }
+    }
     console.log(`\n🚀 PSG ULTIMATE SYSTEM LIVE: ${lan}`);
     console.log(`   Mobile test: Phone ko same WiFi pe connect karo, browser me open karo: ${lan}`);
+    console.log(`🔒 Admin Secret Code: PSG_BOSS_2026`);
 });
