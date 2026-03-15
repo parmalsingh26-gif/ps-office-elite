@@ -39,7 +39,7 @@
     <script type="module">
         // 1. सही CDN Links (Browser के लिए)
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         // 2. अपनी Config यहाँ पेस्ट करें
         const firebaseConfig = {
@@ -56,51 +56,41 @@
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
 
-        // 4. बटन दबाने पर क्या होगा
-        document.getElementById('google-btn').addEventListener('click', async () => {
-            const statusText = document.getElementById('status');
-            
+        // 4. Redirect se wapas aane par result handle karo (popup timeout fix)
+        const statusText = document.getElementById('status');
+        getRedirectResult(auth).then(async (result) => {
+            if (!result || !result.user) return;
             try {
-                // A. Google Popup
-                const result = await signInWithPopup(auth, provider);
-                const user = result.user;
-                const token = await user.getIdToken();
-
                 statusText.innerText = "🔄 Verifying with Server...";
                 statusText.style.color = "blue";
-
-                // B. Token सर्वर को भेजें
+                const token = await result.user.getIdToken();
                 const response = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ token, type: 'google' })
                 });
-
                 const data = await response.json();
-
                 if (data.success) {
-                   // 1. Success Message
-                statusText.innerText = `✅ Login Successful! Redirecting...`;
-                statusText.style.color = "green";
-                
-                // 2. User Data Save karo
-                localStorage.setItem('user', JSON.stringify(data.user));
-
-                // 3. Redirect after 1.5 seconds
-                setTimeout(() => {
-                    window.location.href = '/'; 
-                }, 1500);
-                
+                    statusText.innerText = "✅ Login Successful! Redirecting...";
+                    statusText.style.color = "green";
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    setTimeout(() => { window.location.href = '/'; }, 800);
                 } else {
-                    statusText.innerText = "❌ Login Failed: " + data.message;
+                    statusText.innerText = "❌ Login Failed: " + (data.message || "");
                     statusText.style.color = "red";
                 }
-
-            } catch (error) {
-                console.error("Error:", error);
-                statusText.innerText = "❌ Error: " + error.message;
+            } catch (err) {
+                console.error("Error:", err);
+                statusText.innerText = "❌ Error: " + (err.message || "");
                 statusText.style.color = "red";
             }
+        }).catch(() => {});
+
+        // 5. Google button: same-tab redirect (popup nahi)
+        document.getElementById('google-btn').addEventListener('click', () => {
+            statusText.innerText = "Redirecting to Google...";
+            statusText.style.color = "blue";
+            signInWithRedirect(auth, provider);
         });
     </script>
 </body>

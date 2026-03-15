@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PS OFFICE ELITE - Platinum Edition</title>
-    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>📄</text></svg>" type="image/svg+xml">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <!-- html2canvas for PDF (no cross-origin CSS read = no SecurityError) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -79,64 +80,12 @@
         }
 
         /* =========================================
-           2. CINEMATIC LOGIN SCREEN (HIGH QUALITY)
+           2. LOGIN SCREEN – defined only in PREMIUM block below (single source)
            ========================================= */
-        #login-screen {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 9999;
-        }
-
-        .brand-subtitle {
-            font-size: 14px; color: #64748b; letter-spacing: 6px; text-transform: uppercase;
-            margin-bottom: 5px; animation: fadeIn 2s ease-in;
-        }
-
-        .brand-name {
-            font-family: 'Times New Roman', serif;
-            font-size: 52px; font-weight: 900; letter-spacing: 2px;
-            /* GOLD SHINE ANIMATION */
-            background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
-            -webkit-background-clip: text; background-clip: text; color: transparent;
-            background-size: 200% auto;
-            animation: shine 4s linear infinite;
-            text-shadow: 0 0 40px rgba(212, 175, 55, 0.4);
-            margin-bottom: 40px; text-align: center;
-        }
-
-        .login-card {
-            background: rgba(255, 255, 255, 0.05); 
-            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
-            padding: 45px; border-radius: 20px; width: 380px; text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
-            transform: translateY(0); animation: slideUp 0.8s ease-out;
-        }
-
-        .login-input {
-            width: 100%; padding: 15px; margin-bottom: 15px; 
-            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); 
-            color: white; border-radius: 8px; font-size: 15px; outline: none; box-sizing: border-box;
-            transition: 0.3s;
-        }
-        .login-input:focus { border-color: var(--gold); box-shadow: 0 0 15px rgba(212, 175, 55, 0.2); }
-
-        .btn-login {
-            width: 100%; padding: 15px; 
-            background: var(--gold-gradient);
-            color: #000; border: none; font-weight: 800; font-size: 16px; border-radius: 8px;
-            cursor: pointer; margin-top: 10px; transition: 0.3s; letter-spacing: 1px;
-        }
-        .btn-login:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(212, 175, 55, 0.5); }
-
+        .brand-subtitle { font-size: 14px; color: #64748b; letter-spacing: 6px; text-transform: uppercase; margin-bottom: 5px; }
+        .brand-name { font-family: 'Times New Roman', serif; font-size: 52px; font-weight: 900; letter-spacing: 2px; text-align: center; }
         .switch-link { color: #94a3b8; font-size: 13px; margin-top: 25px; cursor: pointer; text-decoration: underline; }
         .switch-link:hover { color: var(--gold); }
-
-        /* ANIMATIONS */
-        @keyframes shine { to { background-position: 200% center; } }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
         /* =========================================
            3. MAIN APP LAYOUT (Sidebar + Preview)
@@ -571,24 +520,7 @@ select.login-input option {
     display: none !important;
   }
 }
-/* === 1. NEW LOGIN DESIGN (Photo 1) === */
-#login-screen {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); /* Blue Background */
-    display: flex; justify-content: center; align-items: center; z-index: 9999;
-}
-.login-card {
-    background: white; padding: 40px; border-radius: 15px; width: 380px; text-align: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-family: sans-serif;
-}
-.login-input {
-    width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd;
-    border-radius: 8px; background: #f4f4f4; outline: none;
-}
-.btn-login {
-    width: 100%; padding: 12px; background: #0056b3; color: white; border: none;
-    border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px;
-}
+/* === 1. NEW LOGIN DESIGN - REMOVED (use PREMIUM below so hard refresh = same look) === */
 
 /* === 2. BLUE SIDEBAR (Photo 2) === */
 .sidebar {
@@ -614,22 +546,19 @@ select.login-input option {
 /* Google Fonts (Inter, Playfair) loaded via <link> in head */
 
 /* 2. Login Background (Royal Blue Gradient) */
-/* === 2. OFFICE BACKGROUND (With Photo & Shadow) === */
+/* === 2. OFFICE BACKGROUND (With Photo & Shadow) - SINGLE SOURCE for login screen === */
 #login-screen {
     position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
-    
-    /* 1. Office Table Photo */
-    background: url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop') no-repeat center center fixed;
+    background-color: #1e3a72;
+    background-image: linear-gradient(135deg, rgba(30, 58, 138, 0.75) 0%, rgba(42, 82, 152, 0.7) 100%),
+                      url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop');
     background-size: cover;
-
-    /* 2. Blue Shadow Overlay (Taaki photo thodi neeli dikhe) */
-    box-shadow: inset 0 0 0 2000px rgba(30, 58, 138, 0.5);
-
-    /* 3. Blur Effect */
+    background-position: center center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
-
-    display: flex; justify-content: center; align-items: center; 
+    display: flex; justify-content: center; align-items: center;
     z-index: 9999;
     font-family: 'Inter', sans-serif;
 }
@@ -792,13 +721,13 @@ select.login-input option {
         </button>
     </div>
 
-  <div id="login-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 10000;">
+  <div id="login-screen">
         
         <button onclick="openAdminPanel()" style="position: absolute; top: 20px; left: 20px; background: #b91c1c; color: white; border: 2px solid white; padding: 8px 15px; border-radius: 50px; font-size: 12px; cursor: pointer; z-index: 20000; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
     <i class="fas fa-user-shield"></i> ADMIN LOGIN
 </button>
 
-        <div class="login-card" style="width: 380px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+        <div class="login-card">
             
             <div style="width: 64px; height: 64px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
                 <i class="fas fa-train" style="font-size: 28px; color: #2563eb;"></i>
@@ -1255,6 +1184,8 @@ function toggleManualInput() {
     <script>
         let CURRENT_USER_ID = null;
         let CURRENT_ROLE = null;
+        window.CURRENT_USER_ID = null;
+        window.CURRENT_ROLE = null;
         let ALL_HISTORY = [];
         let ALL_SIGS = [];
 
@@ -1297,6 +1228,13 @@ function toggleManualInput() {
             } else {
                 if (icon) { icon.className = 'fas fa-times'; icon.title = 'Sidebar band karein'; }
             }
+            try {
+                var u = JSON.parse(localStorage.getItem('user') || '{}');
+                if (u && (u._id || u.userId)) {
+                    CURRENT_USER_ID = window.CURRENT_USER_ID = u._id || u.userId;
+                    CURRENT_ROLE = window.CURRENT_ROLE = u.role || 'user';
+                }
+            } catch (e) {}
         });
 
         // ==========================================
@@ -1516,20 +1454,32 @@ function toggleManualInput() {
         // ==========================================
         // 4. SIGNATURE BANK LOGIC
         // ==========================================
+        function getEffectiveUserId() {
+            var id = CURRENT_USER_ID || window.CURRENT_USER_ID;
+            if (id) return id;
+            try {
+                var u = JSON.parse(localStorage.getItem('user') || '{}');
+                return u._id || u.userId || null;
+            } catch (e) { return null; }
+        }
+
         async function saveSignature() {
             const n = document.getElementById('newSigName').value;
             const d = document.getElementById('newSigDesig').value;
             if(!n) return;
+            var uid = getEffectiveUserId();
+            if (!uid) { alert('Please log in to save signature.'); return; }
             await fetch('/api/signature/add', {
                 method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({userId:CURRENT_USER_ID, name:n, designation:d})
+                body: JSON.stringify({userId: uid, name:n, designation:d})
             });
             alert("Signature Saved!");
             loadSignatures();
         }
 
         async function loadSignatures() {
-            const res = await fetch(`/api/signature/list?userId=${CURRENT_USER_ID}`);
+            var uid = getEffectiveUserId();
+            const res = await fetch(`/api/signature/list?userId=${uid || ''}`);
             ALL_SIGS = await res.json();
             
             const sel = document.getElementById('sigSelect');
@@ -1766,7 +1716,8 @@ Write continuous, tight paragraphs without extra spacing.] USER REQUEST: ${point
             body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        let data = {};
+        try { data = await res.json(); } catch (e) { data = {}; }
         stopLoading(); // Animation OFF
         if (!res.ok) {
             alert(data.result || data.message || data.error || "Generation failed.");
@@ -1814,7 +1765,7 @@ Write continuous, tight paragraphs without extra spacing.] USER REQUEST: ${point
     // 1. Letter Body (strip script/events to reduce XSS risk)
         const bodyEl = document.getElementById('letter-body');
         if (bodyEl && data.result) {
-            var safe = String(data.result).replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
+            var safe = String(data.result).replace(/<script\b[\s\S]*?<\/scr\s*ipt\s*>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
             bodyEl.innerHTML = safe;
         }
 
@@ -1972,7 +1923,8 @@ async function generateLetter() {
             body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        let data = {};
+        try { data = await res.json(); } catch (e) { data = {}; }
         if (!res.ok) throw new Error(data.result || data.message || data.error || "Generation Failed");
 
         // --- UI UPDATE ---
@@ -2075,8 +2027,8 @@ async function generateLetter() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: realUserId, role: realRole }) 
     });
-
-    ALL_HISTORY = await res.json();
+    try { ALL_HISTORY = await res.json(); } catch (e) { ALL_HISTORY = []; }
+    if (!Array.isArray(ALL_HISTORY)) ALL_HISTORY = [];
     filterHistory();
 }
 
@@ -2206,7 +2158,7 @@ async function generateLetter() {
             // === 1. RESTORE PREVIEW (PAPER) ===
             // FIX: 'finalContent' use kar rahe hain jo backend me save hua tha
             var contentToRestore = item.finalContent || item.content || "<p>Error: Content missing.</p>";
-            contentToRestore = String(contentToRestore).replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
+            contentToRestore = String(contentToRestore).replace(/<script\b[\s\S]*?<\/scr\s*ipt\s*>/gi,'').replace(/\s*on\w+\s*=\s*["'][^"']*["']/gi,'').replace(/\s*on\w+\s*=\s*[^\s>]+/gi,'');
             const bodyEl = document.getElementById('letter-body');
             if (bodyEl) bodyEl.innerHTML = contentToRestore;
 
@@ -2583,73 +2535,59 @@ function restoreLetter(item) {
 
 // --- [3. YOUR FEATURES (Updated & Safe)] ---
 
-// === DOWNLOAD PDF (HINDI & ALL LANGUAGES FIXED) ===
+// === DOWNLOAD PDF (multi-page sahi + kam MB) ===
 async function downloadPDF() {
-    // 1. Show loading indicator on the button
     const pdfBtn = document.querySelector('.btn-action.pdf');
     const originalText = pdfBtn ? pdfBtn.innerHTML : '';
     if (pdfBtn) {
-        pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> PREPARING PDF...';
+        pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> PDF...';
         pdfBtn.style.pointerEvents = 'none';
         pdfBtn.style.opacity = '0.7';
     }
 
+    const pages = document.querySelectorAll('.print-page');
+    if (!pages || pages.length === 0) {
+        alert('No pages to download.');
+        if (pdfBtn) { pdfBtn.innerHTML = originalText; pdfBtn.style.pointerEvents = 'auto'; pdfBtn.style.opacity = '1'; }
+        return;
+    }
+
+    const bodies = document.querySelectorAll('.letter-body');
+    bodies.forEach(function(b) { b.setAttribute('contenteditable', 'false'); });
+
     try {
-        // We use jsPDF from the existing bundle
         if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF not found');
-        const { jsPDF } = window.jspdf;
-        
-        // A4 format, unit in mm, portrait
-        const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-        
-        const pages = document.querySelectorAll('.print-page');
-        if (!pages || pages.length === 0) {
-            alert('No pages found to download.');
-            return;
-        }
+        var jsPDF = window.jspdf.jsPDF;
+        var doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
 
-        // 2. Hide unwanted UI elements temporarily (disable contenteditable to remove cursors/outlines)
-        const bodies = document.querySelectorAll('.letter-body');
-        bodies.forEach(b => b.setAttribute('contenteditable', 'false'));
-
-        // 3. Process each page one by one using html2canvas (no cross-origin CSS = no SecurityError)
-        for (let i = 0; i < pages.length; i++) {
-            const page = pages[i];
-            const canvas = await html2canvas(page, {
-                scale: 2,
+        for (var i = 0; i < pages.length; i++) {
+            var page = pages[i];
+            var canvas = await html2canvas(page, {
+                scale: 1.25,
                 useCORS: true,
                 logging: false,
                 backgroundColor: '#ffffff',
                 allowTaint: true
             });
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.98);
+            var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
 
-            if (i > 0) {
-                doc.addPage('a4', 'portrait');
-            }
+            if (i > 0) doc.addPage('a4', 'portrait');
             doc.addImage(dataUrl, 'JPEG', 0, 0, 210, 297);
         }
 
-        // 4. Unique filename (subject + date) taaki mil jaye aur overwrite na ho
-        const subjectEl = document.getElementById('subject');
-        const subject = subjectEl && subjectEl.value ? subjectEl.value.trim() : '';
-        const safeName = subject.replace(/[^\w\s\-\.]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'Letter';
-        const d = new Date();
-        const dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '_' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
-        const fileName = (safeName + '_' + dateStr + '.pdf').replace(/\.pdf\.pdf$/i, '.pdf');
+        var subjectEl = document.getElementById('subject');
+        var subject = subjectEl && subjectEl.value ? subjectEl.value.trim() : '';
+        var safeName = (subject || 'Letter').replace(/[^\w\s\-\.]/g, '').replace(/\s+/g, '_').slice(0, 40);
+        var d = new Date();
+        var dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '_' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+        var fileName = (safeName + '_' + dateStr + '.pdf').replace(/\.pdf\.pdf$/i, '.pdf');
 
         doc.save(fileName);
-
-        // 5. Restore elements
-        bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
-    } catch (error) {
-        console.error('PDF Generation Error:', error);
-        alert('Failed to generate PDF. Check console for details.');
-        // Ensure restoration happens even on error
-        const bodies = document.querySelectorAll('.letter-body');
-        bodies.forEach(b => b.setAttribute('contenteditable', 'true'));
+    } catch (err) {
+        console.error('PDF Error:', err);
+        alert('PDF download failed.');
     } finally {
-        // Restore button state
+        bodies.forEach(function(b) { b.setAttribute('contenteditable', 'true'); });
         if (pdfBtn) {
             pdfBtn.innerHTML = originalText;
             pdfBtn.style.pointerEvents = 'auto';
@@ -3076,7 +3014,7 @@ function formatDoc(cmd, value = null) {
 </div>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         // 👇👇👇 YOUR FIREBASE CONFIG HERE 👇👇👇
         const firebaseConfig = {
@@ -3091,6 +3029,7 @@ function formatDoc(cmd, value = null) {
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
 
         // 1. LOGIN TAB SWITCHER
         window.switchAuthTab = (tabName) => {
@@ -3119,13 +3058,11 @@ function formatDoc(cmd, value = null) {
     };
 
     window.adminLoginFunc = async function() {
-        const u = document.getElementById('admin_id').value;
-        const p = document.getElementById('admin_pass').value;
+        const u = (document.getElementById('admin_id').value || '').trim();
+        const p = document.getElementById('admin_pass').value || '';
         const status = document.getElementById('admin-status');
-        
         if(!u || !p) { status.innerText = "Enter details"; return; }
         status.innerText = "Checking...";
-
         try {
             const res = await fetch('/api/admin-login', {
                 method: 'POST',
@@ -3133,39 +3070,142 @@ function formatDoc(cmd, value = null) {
                 body: JSON.stringify({ username: u, password: p })
             });
             const data = await res.json();
-            
             if(data.success) {
-                // Admin Login Success -> Unlock App
-                handleSuccess(data.user);
+                var user = Object.assign({}, data.user || {}, { adminToken: data.adminToken || (data.user && data.user.adminToken) });
+                handleSuccess(user);
                 showAdminDashboard();
             } else {
-                status.innerText = "❌ Wrong Password!";
+                status.innerText = data.message || "❌ Wrong Password!";
             }
-        } catch(e) { 
-            status.innerText = "❌ Server Error (Check index.js)"; 
+        } catch(e) {
+            status.innerText = "❌ Server Error (Check index.js)";
             console.error(e);
         }
     };
 
-        // 3. GOOGLE LOGIN
-        const gBtn = document.getElementById('google-btn-main');
-        if(gBtn) {
-            gBtn.onclick = async () => {
-                try {
-                    const result = await signInWithPopup(auth, provider);
-                    const res = await fetch('/api/login', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ 
-                            token: await result.user.getIdToken(),
-                            type: 'google' 
-                        })
-                    });
-                    const data = await res.json();
-                    if(data.success) handleSuccess(data.user);
-                } catch(e) { alert("Google Login Failed"); }
-            };
+        // 3. GOOGLE LOGIN – pehle popup, fail hone par redirect option
+        const loginStatusEl = document.getElementById('login-status');
+        const REDIRECT_FLAG = 'google_redirect_pending';
+
+        async function doGoogleLoginPopup() {
+            if (loginStatusEl) loginStatusEl.innerText = "Popup khol raha hain... Account select karo, popup band mat karo.";
+            try {
+                var result = await signInWithPopup(auth, provider);
+                if (!result || !result.user) return;
+                if (loginStatusEl) loginStatusEl.innerText = "Verifying...";
+                var token = await result.user.getIdToken();
+                var res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ token: token, type: 'google' })
+                });
+                var data = await res.json().catch(function() { return {}; });
+                if (data.success) {
+                    if (typeof handleSuccess === 'function') {
+                        handleSuccess(data.user);
+                    } else {
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        location.reload();
+                    }
+                } else {
+                    var msg = data.message || ("Login failed (" + (res.status || "") + ")");
+                    if (loginStatusEl) loginStatusEl.innerText = msg;
+                    console.error("[Google Login] Server:", res.status, data);
+                }
+            } catch (e) {
+                if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) {
+                    if (loginStatusEl) loginStatusEl.innerText = "Popup band ho gaya.";
+                    return;
+                }
+                if (e && e.code === 'auth/popup-blocked') {
+                    if (loginStatusEl) loginStatusEl.innerText = "Popup block ho gaya.";
+                    return;
+                }
+                var msg = (e && e.message) ? e.message : "Google login failed";
+                if (loginStatusEl) loginStatusEl.innerText = msg;
+                console.error("[Google Login] Error:", e.code, e.message);
+            }
         }
+
+        function doGoogleLoginRedirect() {
+            try { sessionStorage.setItem(REDIRECT_FLAG, '1'); } catch (e) {}
+            if (loginStatusEl) loginStatusEl.innerText = "Redirecting to Google...";
+            signInWithRedirect(auth, provider);
+        }
+
+        window.doGoogleLogin = function() { doGoogleLoginPopup(); };
+        window.doGoogleLoginRedirect = doGoogleLoginRedirect;
+        document.body.addEventListener('click', function(e) {
+            if (e.target.closest && e.target.closest('#google-btn-main')) {
+                e.preventDefault();
+                doGoogleLoginPopup();
+            }
+        }, true);
+
+        function setLoginStatus(txt) {
+            if (loginStatusEl) loginStatusEl.innerText = txt;
+            if (txt && txt.length > 0) console.log("[Google Login]", txt);
+        }
+
+        // URL hash se Firebase error check (redirect ke baad)
+        (function checkHashError() {
+            var hash = (window.location.hash || '').replace(/^#/, '');
+            if (!hash) return;
+            var params = {};
+            hash.split('&').forEach(function(p) {
+                var kv = p.split('=');
+                if (kv[0]) params[kv[0]] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' '));
+            });
+            var err = params.error || params.errorCode || '';
+            if (err.indexOf('unauthorized-domain') !== -1 || err === 'auth/unauthorized-domain') {
+                setLoginStatus("Domain not allowed. Firebase Console > Authorized domains mein localhost add karo.");
+                try { sessionStorage.removeItem(REDIRECT_FLAG); } catch (e) {}
+                window.history.replaceState(null, '', window.location.pathname || '/');
+            }
+        })();
+
+        // Page load: Google se wapas aane par result handle karo
+        getRedirectResult(auth).then(async (result) => {
+            var hadRedirect = false;
+            try { hadRedirect = sessionStorage.getItem(REDIRECT_FLAG) === '1'; } catch (e) {}
+            try { sessionStorage.removeItem(REDIRECT_FLAG); } catch (e) {}
+            if (!result || !result.user) {
+                if (hadRedirect || document.referrer.indexOf('google.com') !== -1) {
+                    setLoginStatus("Login complete nahi hua. Dubara try karo.");
+                    console.warn("[Google Login] Redirect result null.");
+                }
+                return;
+            }
+            console.log("[Google Login] Redirect result mila, verifying...");
+            try {
+                setLoginStatus("Verifying...");
+                const token = await result.user.getIdToken();
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ token, type: 'google' })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (data.success) {
+                    handleSuccess(data.user);
+                } else {
+                    var msg = data.message || ("Login failed (" + (res.status || "") + ")");
+                    setLoginStatus(msg);
+                    console.error("Google login server:", res.status, data);
+                }
+            } catch (e) {
+                var msg = (e && e.message) ? e.message : "Google sign-in failed";
+                setLoginStatus(msg);
+                console.error("Google login error:", e);
+            }
+        }).catch(function(e) {
+            try { sessionStorage.removeItem(REDIRECT_FLAG); } catch (e) {}
+            if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
+            var msg = (e.message || e.code || "Google sign-in failed");
+            if (e.code === 'auth/unauthorized-domain') msg = "Domain not allowed. Authorized domains mein localhost add karo.";
+            setLoginStatus(msg);
+            console.error("Google redirect result error:", e.code, e.message);
+        });
 
         // 4. EMAIL LOGIN
         window.emailLogin = async () => {
@@ -3210,6 +3250,8 @@ function formatDoc(cmd, value = null) {
         // 6. SUCCESS HANDLER & VOICE
         function handleSuccess(user) {
             localStorage.setItem('user', JSON.stringify(user));
+            window.CURRENT_USER_ID = user._id || user.userId || null;
+            window.CURRENT_ROLE = user.role || 'user';
             const msgText = user.role === 'admin' ? "Welcome Parmal Sir" : `Welcome ${user.name}`;
             const msg = new SpeechSynthesisUtterance(msgText);
             window.speechSynthesis.speak(msg);
@@ -3218,6 +3260,7 @@ function formatDoc(cmd, value = null) {
                 unlockApp(user); // Screen unlock karega
             }, 1000);
         }
+        window.handleSuccess = handleSuccess;
 
         // 7. APP UNLOCK (Ye Raha Wo Function!)
         function unlockApp(user) {
@@ -3311,13 +3354,11 @@ function formatDoc(cmd, value = null) {
     };
 
     window.adminLoginFunc = async function() {
-        var u = document.getElementById('admin_id').value;
-        var p = document.getElementById('admin_pass').value;
+        var u = (document.getElementById('admin_id').value || '').trim();
+        var p = document.getElementById('admin_pass').value || '';
         var status = document.getElementById('admin-status');
-        
         if(!u || !p) { status.innerText = "Details bharein!"; return; }
         status.innerText = "Checking...";
-
         try {
             const res = await fetch('/api/admin-login', {
                 method: 'POST',
@@ -3325,7 +3366,6 @@ function formatDoc(cmd, value = null) {
                 body: JSON.stringify({ username: u, password: p })
             });
             const data = await res.json();
-            
             if(data.success) {
                 alert("Login Successful! Welcome Sir.");
                 var u = data.user || {};
@@ -3333,12 +3373,24 @@ function formatDoc(cmd, value = null) {
                 localStorage.setItem('user', JSON.stringify(u));
                 location.reload();
             } else {
-                status.innerText = "❌ Galat Password!";
+                status.innerText = data.message || "❌ Galat Password!";
             }
-        } catch(e) { 
-            status.innerText = "❌ Server Error"; 
+        } catch(e) {
+            status.innerText = "❌ Server Error";
         }
     };
+
+    // Fallback: agar module load na hua ho to Google button pe click = /login.html (wahan login kaam karta hai)
+    setTimeout(function() {
+        if (window.doGoogleLogin) return;
+        document.body.addEventListener('click', function(e) {
+            if (e.target.closest && e.target.closest('#google-btn-main')) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.location.href = '/login.html';
+            }
+        }, true);
+    }, 2500);
 </script>
 <div id="admin-dashboard" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1e293b; z-index: 40000; flex-direction: column; align-items: center; justify-content: center; color: white;">
     
@@ -3370,20 +3422,28 @@ function formatDoc(cmd, value = null) {
         document.getElementById('admin-dashboard').style.display = 'flex';
         var user = null;
         try { user = JSON.parse(localStorage.getItem('user') || '{}'); } catch(e) {}
-        var adminToken = user && user.adminToken;
+        var adminToken = user && (user.adminToken || user.token);
+        if (!adminToken && user && user.role === 'admin') {
+            document.getElementById('stat-users').innerText = '—';
+            document.getElementById('stat-letters').innerText = '—';
+            alert('Admin session missing. Please log in as Admin again from Admin Login.');
+            return;
+        }
         try {
             const res = await fetch('/api/admin/stats', {
                 headers: adminToken ? { 'Authorization': 'Bearer ' + adminToken } : {}
             });
             const data = await res.json();
             if (data.success) {
-                document.getElementById('stat-users').innerText = data.userCount;
-                document.getElementById('stat-letters').innerText = data.letterCount;
+                document.getElementById('stat-users').innerText = data.userCount != null ? data.userCount : '—';
+                document.getElementById('stat-letters').innerText = data.letterCount != null ? data.letterCount : '—';
             } else if (res.status === 401) {
+                document.getElementById('stat-users').innerText = '—';
+                document.getElementById('stat-letters').innerText = '—';
                 alert('Session expired. Please log in as Admin again.');
             }
         } catch(e) {
-            console.log("Stats Error");
+            console.log("Stats Error", e);
         }
     };
 
