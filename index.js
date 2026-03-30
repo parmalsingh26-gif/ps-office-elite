@@ -45,13 +45,24 @@ const app = express();
 app.use(cors());
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
-// index.html hamesha fresh — cache se purana (merge conflict wala) na chale
+
 const path = require('path');
 const indexPath = path.join(__dirname, 'public', 'index.html');
-app.get('/favicon.ico', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(204).end();
+
+// ——— Favicon & init.json: sabse pehle, taaki 404 na aaye (Google login flow) ———
+const faviconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#6366f1"/><text x="16" y="22" font-size="18" text-anchor="middle" fill="white">&#128196;</text></svg>';
+app.get(/^\/favicon\.ico$/i, (req, res) => {
+    res.status(200).setHeader('Content-Type', 'image/svg+xml').setHeader('Cache-Control', 'public, max-age=86400').send(faviconSvg);
 });
+app.get('/init.json', (req, res) => {
+    res.status(200).setHeader('Content-Type', 'application/json').setHeader('Cache-Control', 'no-store').json({});
+});
+// Firebase auth iframe kabhi /__/auth/init.json maangta hai
+app.get('/__/auth/init.json', (req, res) => {
+    res.status(200).setHeader('Content-Type', 'application/json').setHeader('Cache-Control', 'no-store').json({});
+});
+
+// index.html
 app.get(['/', '/index.html'], (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
@@ -316,6 +327,21 @@ app.get('/api/signature/list', (req, res) => {
 
 
 // ========================================================
+// 3b. LIST AI MODELS (for admin dropdown)
+// ========================================================
+const GEMINI_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-pro',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-8b',
+    'gemini-1.0-pro',
+];
+app.get('/api/models', (req, res) => {
+    res.json({ models: GEMINI_MODELS });
+});
+
+// ========================================================
 // 4. GENERATE LETTER (AI + Auto Numbering)
 // ========================================================
 // --- 4. GENERATE LETTER (Final Fixed & Upgraded Logic) ---
@@ -324,15 +350,12 @@ app.post('/api/generate', generateLimiter, async (req, res) => {
         if (mongoose.connection.readyState !== 1) {
             return res.status(503).json({ result: "Database connecting. Please try again." });
         }
-        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language } = req.body || {};
+        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language, model: reqModel, fallbackModel } = req.body || {};
 
         if (!userId || userId === 'null' || userId === 'undefined') {
             return res.status(401).json({ result: "Please log in to generate letters." });
         }
-        if (userId === 'admin') {
-            return res.status(400).json({ result: "Admin cannot generate letters. Please use a regular user account (Google/Email login)." });
-        }
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
+        if (userId !== 'admin' && !mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(401).json({ result: "Invalid user. Please log in again." });
         }
 
@@ -342,22 +365,12 @@ app.post('/api/generate', generateLimiter, async (req, res) => {
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
         const formattedDate = dateObj.toLocaleDateString('en-IN'); // DD/MM/YYYY
 
-        // 3. Letter Number: Manual (if provided) else Auto-Increment
+        // 3. Letter Number: Manual (if provided) else Blank
         const normFolder = (folder && String(folder).trim()) || 'GEN';
         const normShopCode = (shopCode && String(shopCode).trim()) || '632';
-        let finalLetterNo;
-
+        let finalLetterNo = '';
         if (manualLetterNo && String(manualLetterNo).trim()) {
             finalLetterNo = String(manualLetterNo).trim();
-        } else {
-            // Auto-increment: count existing letters for same folder + yy/mm
-            const pattern = `/${yy}/${mm}/`;
-            const count = await Letter.countDocuments({
-                folder: normFolder,
-                letter_no: { $regex: pattern }
-            });
-            const srNo = String(count + 1).padStart(2, '0');
-            finalLetterNo = `E/${normShopCode}/${normFolder}/${yy}/${mm}/${srNo}`;
         }
 
         
@@ -424,8 +437,8 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
             - STRUCTURE:
               1. Write "To," (Left aligned)
               2. Receiver Name & Address (Left aligned, next line)
-              3. "Sub:" (Indented with 4 spaces)
-              4. "Ref:" (Indented, if any)
+              3. "Sub:" (Left aligned, NO indentation)
+              4. "Ref:" (Left aligned, NO indentation, if any)
               5. Body Paragraphs (Justified)
               **ABSOLUTE RULE**: **DO NOT** number the paragraphs. 
               - **WRONG**: "1. With reference to..."
@@ -489,32 +502,46 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
         `;
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
-        let aiText = "Draft generation failed. Please try again."; 
-        let attempts = 0;
-        const maxRetries = 3;
+        const primaryModel = (reqModel && String(reqModel).trim()) || 'gemini-2.5-flash';
+        const fallback = (fallbackModel && String(fallbackModel).trim()) || 'gemini-1.5-flash';
+        const modelsToTry = [primaryModel];
+        if (GEMINI_MODELS.includes(fallback) && fallback !== primaryModel) modelsToTry.push(fallback);
+        GEMINI_MODELS.forEach(m => { if (!modelsToTry.includes(m)) modelsToTry.push(m); });
 
-        // 2. Retry Loop (Koshish karne wala hissa)
-        while (attempts < maxRetries) {
-            try {
-                const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
-                
-                // Agar data mila to loop tod do
-                if (aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-                    aiText = aiRes.data.candidates[0].content.parts[0].text;
-                    break; // ✅ Kaam ho gaya, bahar niklo
-                }
-            } catch (err) {
-                // Agar 503 (Busy) hai to Ruko
-                if (err.response && err.response.status === 503) {
-                    attempts++;
-                    console.log(`⚠️ Google Busy (503). Retrying... (${attempts}/${maxRetries})`);
-                    if (attempts < maxRetries) await new Promise(r => setTimeout(r, 2000));
-                } else {
-                    console.error("❌ AI Error:", err.message);
-                    break; // Koi aur error hai to ruk jao
+        let aiText = "Draft generation failed. Please try again.";
+        let lastError = null;
+
+        for (const modelName of modelsToTry) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+            let attempts = 0;
+            const maxRetries = 3;
+            while (attempts < maxRetries) {
+                try {
+                    const aiRes = await axios.post(url, { contents: [{ parts: [{ text: promptText }] }] });
+                    if (aiRes.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        aiText = aiRes.data.candidates[0].content.parts[0].text;
+                        lastError = null;
+                        break;
+                    }
+                } catch (err) {
+                    lastError = err;
+                    const status = err.response?.status;
+                    const isRetryable = status === 503 || status === 429 || (err.response?.data?.error?.message && /resource exhausted|quota|token|rate/i.test(String(err.response.data.error.message)));
+                    if (isRetryable && attempts < maxRetries - 1) {
+                        attempts++;
+                        console.log(`⚠️ Model ${modelName} busy/limit (${status}). Retrying in 2s... (${attempts}/${maxRetries})`);
+                        await new Promise(r => setTimeout(r, 2000));
+                    } else {
+                        console.log(`⚠️ Trying next model after ${modelName}`);
+                        break;
+                    }
                 }
             }
+            if (aiText && aiText !== "Draft generation failed. Please try again.") break;
+        }
+        if (lastError && aiText === "Draft generation failed. Please try again.") {
+            const msg = lastError.response?.data?.error?.message || lastError.message;
+            return res.status(500).json({ result: msg || "AI service error. Try again." });
         }
 
         // 3. ✅ CLEANING STEP (Loop ke bahar - Sahi Jagah)

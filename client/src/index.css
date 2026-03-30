@@ -1,0 +1,250 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========== A4 PAPER STYLES (exact mm for print) ========== */
+.print-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 18mm 20mm 20mm 25mm;
+  margin: 0 auto;
+  background: white;
+  box-shadow: 0 0 20px rgba(0,0,0,0.12);
+  border: 1px solid #e2e8f0;
+  position: relative;
+  font-family: 'Times New Roman', serif;
+  font-size: 12pt;
+  color: #1a1a1a;
+  box-sizing: border-box;
+}
+.letter-body {
+  min-height: 150px;
+  line-height: 1.8;
+  outline: none;
+}
+.letter-body p { margin-bottom: 6px; text-align: justify; }
+.letter-body p:first-child { margin-top: 0; }
+
+/* Line spacing variants */
+.ls-1   .letter-body { line-height: 1; }
+.ls-1-15 .letter-body { line-height: 1.15; }
+.ls-1-2 .letter-body, .ls-1-2{ line-height: 1.2; }
+.ls-1-5 .letter-body { line-height: 1.5; }
+.ls-2   .letter-body { line-height: 2; }
+
+/* Paragraph spacing */
+.ps-0 .letter-body p { margin-bottom: 0; }
+.ps-4 .letter-body p { margin-bottom: 4px; }
+.ps-6 .letter-body p { margin-bottom: 6px; }
+.ps-8 .letter-body p { margin-bottom: 8px; }
+.ps-10 .letter-body p { margin-bottom: 10px; }
+
+/* Watermark — fixed full-area layer so PDF/print keeps it centered */
+.wm-image-layer {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.wm-image-layer.wm-image-inner .wm-img {
+  max-width: 42% !important;
+  max-height: 42% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  opacity: 0.1 !important;
+}
+.wm-text-layer {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 56px !important;
+  font-weight: bold !important;
+  color: rgba(0,0,0,0.08) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  text-transform: uppercase !important;
+  transform: rotate(-45deg) !important;
+}
+.print-page > *:not(.wm-image-layer):not(.wm-text-layer) { position: relative; z-index: 1; }
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 11pt;
+  margin-bottom: 12px;
+  outline: none;
+}
+.paper-dept {
+  text-transform: uppercase;
+  margin: 0 0 2px 0;
+  font-size: 13pt;
+  font-weight: bold;
+  text-align: center;
+}
+.paper-dev-footer {
+  text-align: center;
+  font-size: 9pt;
+  color: #94a3b8;
+  margin-top: 16px;
+  font-style: italic;
+}
+.letter-extras-editable {
+  min-height: 1em;
+  outline: none;
+}
+.signature-section {
+  margin-top: 30px;
+  text-align: right;
+  padding-right: 20px;
+}
+
+/* Editor toolbar */
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.tool-btn {
+  background: white;
+  border: 1px solid #cbd5e1;
+  padding: 4px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+  transition: background 0.15s;
+}
+.tool-btn:hover { background: #f1f5f9; }
+
+/* Print — letter full page pe, aadha page khali na ho (fixed at top-left of page) */
+@page { size: A4; margin: 0; }
+@media print {
+  body, html { margin: 0 !important; padding: 0 !important; }
+  body * { visibility: hidden; }
+  .print-page, .print-page * { visibility: visible; }
+  .print-page {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 18mm 20mm 20mm 25mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    background: white !important;
+  }
+  .print-page .meta-row,
+  .print-page .letter-body,
+  .print-page .signature-section,
+  .print-page [style*="textAlign"] { width: 100% !important; max-width: none !important; }
+  .editor-toolbar, .no-print { display: none !important; }
+}
+
+/* Sidebar form inputs */
+.field-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+  background: white;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.field-input:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+.field-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 3px;
+}
+.section-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 14px 0 6px 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #d4af37;
+}
+
+/* Typing loader */
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+.typing-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #d4af37;
+  animation: pulse-ring 1s ease-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+/* Login screen background — light blue tint + blurred image */
+.login-bg {
+  position: relative;
+  min-height: 100vh;
+  background-color: #bae6fd;
+  overflow: hidden;
+}
+.login-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1920&auto=format&fit=crop');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  filter: blur(6px);
+  z-index: 0;
+}
+.login-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(186, 230, 253, 0.75) 0%, rgba(147, 197, 253, 0.6) 50%, rgba(224, 242, 254, 0.8) 100%);
+  z-index: 1;
+}
+/* Only the login card gets raised above overlay; admin button stays fixed top-left via .admin-login-btn */
+.login-bg .login-card-wrap {
+  position: relative;
+  z-index: 2;
+}

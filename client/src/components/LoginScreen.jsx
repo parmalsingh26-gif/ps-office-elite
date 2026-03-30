@@ -1,0 +1,255 @@
+import { useState, useEffect } from 'react';
+import { auth, googleProvider } from '../firebase.js';
+import {
+  signInWithRedirect, getRedirectResult,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword
+} from 'firebase/auth';
+import AdminModal from './AdminModal.jsx';
+
+const REDIRECT_FLAG = 'google_redirect_pending';
+
+// React Strict Mode effect do baar chalta hai — pehli baar result consume ho jata hai, doosri baar null aata hai; isliye ye ref
+let redirectSuccessHandled = false;
+
+export default function LoginScreen({ onLogin }) {
+  const [tab, setTab] = useState('login'); // 'login' | 'signup'
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regMobile, setRegMobile] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPass, setRegPass] = useState('');
+  const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
+
+  // Google redirect se wapas aane par result handle karo
+  useEffect(() => {
+    getRedirectResult(auth).then(async (result) => {
+      const hadRedirect = sessionStorage.getItem(REDIRECT_FLAG) === '1';
+      sessionStorage.removeItem(REDIRECT_FLAG);
+
+      const user = result?.user || auth.currentUser;
+      if (user) {
+        redirectSuccessHandled = true;
+        await verifyWithServer(user);
+        return;
+      }
+
+      if (hadRedirect) {
+        // React Strict Mode effect do baar chalta hai — doosri baar result null aata hai; 800ms wait karke hi error dikhao
+        setTimeout(() => {
+          if (redirectSuccessHandled) return;
+          if (auth.currentUser) {
+            redirectSuccessHandled = true;
+            verifyWithServer(auth.currentUser);
+            return;
+          }
+          setStatus('⚠️ Login complete nahi hua. Dobara try karein.');
+        }, 800);
+      }
+    }).catch((e) => {
+      if (e?.code === 'auth/unauthorized-domain')
+        setStatus('❌ Domain authorized nahi hai. Firebase Console > Authorized Domains mein localhost add karein.');
+      else if (e?.code && e.code !== 'auth/popup-closed-by-user')
+        setStatus('❌ ' + (e.message || 'Google login failed'));
+    });
+  }, []);
+
+  async function verifyWithServer(firebaseUser) {
+    setLoading(true);
+    setStatus('🔄 Verifying with server...');
+    try {
+      const token = await firebaseUser.getIdToken(true);
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, type: 'google' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatus('✅ Login successful!');
+        speak(`Welcome ${data.user?.name || ''}`);
+        onLogin(data.user);
+      } else {
+        setStatus('❌ ' + (data.message || 'Server login failed'));
+      }
+    } catch (err) {
+      setStatus('❌ ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function speak(text) {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  function handleGoogleLogin() {
+    if (loading) return;
+    redirectSuccessHandled = false;
+    setLoading(true);
+    setStatus('⏳ Google par redirect ho raha hai...');
+    try {
+      sessionStorage.setItem(REDIRECT_FLAG, '1');
+      signInWithRedirect(auth, googleProvider);
+    } catch (e) {
+      setLoading(false);
+      setStatus('❌ ' + (e?.message || 'Google login start nahi ho paya. Dobara try karein.'));
+    }
+  }
+
+  async function handleEmailLogin(e) {
+    e.preventDefault();
+    if (!email || !pass) { setStatus('⚠️ Email aur Password dono bharein'); return; }
+    setLoading(true);
+    setStatus('🔄 Verifying...');
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, type: 'email_auth' })
+      });
+      const data = await res.json();
+      if (data.success) { speak(`Welcome ${data.user?.name || ''}`); onLogin(data.user); }
+      else setStatus('❌ ' + (data.message || 'Login failed'));
+    } catch (err) {
+      setStatus('❌ Wrong Email/Password');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSignup(e) {
+    e.preventDefault();
+    if (!regName || !regMobile || !regEmail || !regPass) { setStatus('⚠️ Sab fields bharein'); return; }
+    setLoading(true);
+    setStatus('🔄 Account bana raha hai...');
+    try {
+      await createUserWithEmailAndPassword(auth, regEmail, regPass);
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: regName, email: regEmail, mobile: regMobile, type: 'signup' })
+      });
+      const data = await res.json();
+      if (data.success) { speak(`Welcome ${regName}`); onLogin(data.user); }
+      else setStatus('❌ ' + (data.message || 'Signup failed'));
+    } catch (err) {
+      setStatus('❌ ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="login-bg flex items-center justify-center min-h-screen p-4 relative">
+      {/* Admin Button — fixed top-left, above the card */}
+      <button
+        onClick={() => setShowAdmin(true)}
+        className="admin-login-btn absolute top-5 left-5 z-10 bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg border-2 border-white/30 flex items-center gap-2 transition-all"
+      >
+        <i className="fas fa-user-shield"></i> ADMIN LOGIN
+      </button>
+
+      {/* Login Card */}
+      <div className="login-card-wrap relative z-[2] bg-white/90 backdrop-blur-xl border border-white rounded-2xl p-8 w-full max-w-sm shadow-2xl">
+        {/* Brand */}
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-indigo-600 shadow-inner">
+            <i className="fas fa-train"></i>
+          </div>
+          <h1 className="text-3xl font-black mb-1">
+            <span className="text-slate-800">Docu</span><span className="text-indigo-600">Mitra AI</span>
+          </h1>
+          <p className="text-slate-400 text-[11px] tracking-widest uppercase">PSG Ultimate Office Automation</p>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex bg-slate-100 p-1 rounded-lg mb-5 border border-slate-200">
+          <button
+            onClick={() => { setTab('login'); setStatus(''); }}
+            className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${tab === 'login' ? 'bg-white text-indigo-700 shadow border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
+          >Login</button>
+          <button
+            onClick={() => { setTab('signup'); setStatus(''); }}
+            className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${tab === 'signup' ? 'bg-white text-indigo-700 shadow border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
+          >Create Account</button>
+        </div>
+
+        {tab === 'login' ? (
+          <div>
+            {/* Google Login */}
+            <button
+              onClick={handleGoogleLogin}
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 rounded-lg mb-4 shadow transition-all disabled:opacity-60"
+            >
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G" className="w-5 h-5" />
+              Continue with Google
+            </button>
+
+            <div className="relative flex items-center my-4">
+              <div className="flex-1 h-px bg-slate-200"></div>
+              <span className="px-3 text-slate-400 text-[11px] uppercase">or email</span>
+              <div className="flex-1 h-px bg-slate-200"></div>
+            </div>
+
+            <form onSubmit={handleEmailLogin}>
+              <input
+                type="email" value={email} onChange={e => setEmail(e.target.value)}
+                placeholder="Email Address"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 rounded-lg px-4 py-3 text-sm mb-3 outline-none focus:border-indigo-400 focus:bg-white transition-colors"
+              />
+              <input
+                type="password" value={pass} onChange={e => setPass(e.target.value)}
+                placeholder="Password"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 rounded-lg px-4 py-3 text-sm mb-4 outline-none focus:border-indigo-400 focus:bg-white transition-colors"
+              />
+              <button
+                type="submit" disabled={loading}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
+              >
+                {loading ? '⏳ Please wait...' : 'Login Securely'}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <form onSubmit={handleSignup}>
+            {[
+              { val: regName, set: setRegName, ph: 'Full Name', type: 'text' },
+              { val: regMobile, set: setRegMobile, ph: 'Mobile Number (+91)', type: 'tel' },
+              { val: regEmail, set: setRegEmail, ph: 'Email Address', type: 'email' },
+              { val: regPass, set: setRegPass, ph: 'Create Password', type: 'password' },
+            ].map(({ val, set, ph, type }) => (
+              <input
+                key={ph} type={type} value={val} onChange={e => set(e.target.value)}
+                placeholder={ph}
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 rounded-lg px-4 py-3 text-sm mb-3 outline-none focus:border-emerald-500 focus:bg-white transition-colors"
+              />
+            ))}
+            <button
+              type="submit" disabled={loading}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
+            >
+              {loading ? '⏳ Please wait...' : 'Create New Account'}
+            </button>
+          </form>
+        )}
+
+        {/* Status */}
+        {status && (
+          <p className={`mt-4 text-center text-xs font-semibold min-h-[18px] ${status.startsWith('❌') ? 'text-red-500' : status.startsWith('✅') ? 'text-emerald-600' : 'text-slate-600'}`}>
+            {status}
+          </p>
+        )}
+      </div>
+
+      {showAdmin && <AdminModal onClose={() => setShowAdmin(false)} onLogin={onLogin} />}
+    </div>
+  );
+}
