@@ -11,7 +11,7 @@ export default function Sidebar({
   const isAdmin = user?.role === 'admin';
 
   return (
-    <div className="h-full flex flex-col bg-amber-50 border-r border-slate-200 shadow-xl overflow-hidden">
+    <div className="h-full flex flex-col bg-amber-50 border-r border-slate-200 shadow-xl overflow-hidden sidebar-anim">
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-14 pb-3 border-b border-amber-200 flex-shrink-0">
         <div>
@@ -36,9 +36,9 @@ export default function Sidebar({
           <button
             key={t.id}
             onClick={t.fn}
-            className={`flex-1 py-2.5 text-xs font-bold transition-all border-b-2 ${
+            className={`tab-btn flex-1 py-2.5 text-xs font-bold transition-all border-b-2 ${
               activeTab === t.id
-                ? 'border-amber-500 text-amber-700 bg-amber-100'
+                ? 'tab-btn-active border-amber-500 text-amber-700 bg-amber-100'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -49,25 +49,27 @@ export default function Sidebar({
 
       {/* Tab content */}
       <div className="flex-1 overflow-y-auto">
-        {activeTab === 'draft' && (
-          <DraftTab
-            userId={userId}
-            user={user}
-            onGenerated={onGenerated}
-            setIsGenerating={setIsGenerating}
-            onScanComplete={onScanComplete}
-            onOpenTemplateModal={onOpenTemplateModal}
-            updatePreviewBranding={updatePreviewBranding}
-            previewRef={previewRef}
-            previewData={previewData}
-          />
-        )}
-        {activeTab === 'history' && (
-          <HistoryTab userId={userId} isAdmin={isAdmin} onLoadIntoPreview={onGenerated} />
-        )}
-        {activeTab === 'settings' && (
-          <SettingsTab userId={userId} user={user} />
-        )}
+        <div key={activeTab} className="tab-pane-anim">
+          {activeTab === 'draft' && (
+            <DraftTab
+              userId={userId}
+              user={user}
+              onGenerated={onGenerated}
+              setIsGenerating={setIsGenerating}
+              onScanComplete={onScanComplete}
+              onOpenTemplateModal={onOpenTemplateModal}
+              updatePreviewBranding={updatePreviewBranding}
+              previewRef={previewRef}
+              previewData={previewData}
+            />
+          )}
+          {activeTab === 'history' && (
+            <HistoryTab userId={userId} isAdmin={isAdmin} onLoadIntoPreview={onGenerated} />
+          )}
+          {activeTab === 'settings' && (
+            <SettingsTab userId={userId} user={user} />
+          )}
+        </div>
       </div>
 
       {/* Footer */}

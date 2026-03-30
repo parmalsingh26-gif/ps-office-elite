@@ -151,13 +151,54 @@ export default function LoginScreen({ onLogin }) {
       {/* Admin Button — fixed top-left, above the card */}
       <button
         onClick={() => setShowAdmin(true)}
-        className="admin-login-btn absolute top-5 left-5 z-10 bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg border-2 border-white/30 flex items-center gap-2 transition-all"
+        className="admin-login-btn absolute top-5 left-5 z-10 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg border border-white/40 flex items-center gap-2 transition-all"
       >
         <i className="fas fa-user-shield"></i> ADMIN LOGIN
       </button>
 
-      {/* Login Card */}
-      <div className="login-card-wrap relative z-[2] bg-white/90 backdrop-blur-xl border border-white rounded-2xl p-8 w-full max-w-sm shadow-2xl">
+      {/* Layout */}
+      <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+        {/* Hero / Features */}
+        <div className="hidden lg:block relative">
+          <div className="absolute -top-10 -left-10 w-72 h-72 rounded-full bg-sky-200/60 blur-2xl animate-float-slow"></div>
+          <div className="absolute -bottom-12 -right-12 w-72 h-72 rounded-full bg-indigo-200/60 blur-2xl animate-float-slower"></div>
+
+          <div className="relative">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/60 backdrop-blur border border-white/60 text-xs font-bold text-slate-700 shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              PS OFFICE ELITE • DocuMitra AI
+            </div>
+
+            <h2 className="mt-4 text-4xl font-black tracking-tight text-slate-900 leading-tight">
+              Draft official letters
+              <span className="text-indigo-600"> faster</span>,
+              export as <span className="text-slate-900">PDF/Word</span>.
+            </h2>
+            <p className="mt-3 text-slate-700/80 text-sm leading-relaxed max-w-md">
+              Templates, watermark, scan-to-text (OCR), history & favorites — designed for real office workflows.
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3 max-w-md">
+              {[
+                { icon: 'fa-bolt', t: 'Fast drafting', d: 'AI generates clean HTML format' },
+                { icon: 'fa-file-pdf', t: 'PDF export', d: 'Watermark + print-ready A4' },
+                { icon: 'fa-file-word', t: 'Word export', d: 'Shareable .doc instantly' },
+                { icon: 'fa-shield-halved', t: 'Admin controls', d: 'Model switching & dashboard' },
+              ].map((f) => (
+                <div key={f.t} className="premium-feature-card rounded-xl p-4">
+                  <div className="w-9 h-9 rounded-lg premium-feature-icon text-white flex items-center justify-center mb-2">
+                    <i className={`fas ${f.icon} text-sm`}></i>
+                  </div>
+                  <div className="text-sm font-black text-slate-900">{f.t}</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">{f.d}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Login Card */}
+        <div className="login-card-wrap premium-login-card relative z-[2] rounded-2xl p-8 w-full max-w-sm shadow-2xl lg:justify-self-end">
         {/* Brand */}
         <div className="text-center mb-6">
           <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-indigo-600 shadow-inner">
@@ -187,7 +228,7 @@ export default function LoginScreen({ onLogin }) {
             <button
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 rounded-lg mb-4 shadow transition-all disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 rounded-lg mb-4 shadow transition-all disabled:opacity-60 premium-google-btn"
             >
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G" className="w-5 h-5" />
               Continue with Google
@@ -212,7 +253,7 @@ export default function LoginScreen({ onLogin }) {
               />
               <button
                 type="submit" disabled={loading}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
+                className="w-full premium-primary-btn text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
               >
                 {loading ? '⏳ Please wait...' : 'Login Securely'}
               </button>
@@ -234,7 +275,7 @@ export default function LoginScreen({ onLogin }) {
             ))}
             <button
               type="submit" disabled={loading}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
+              className="w-full premium-accent-btn text-white font-bold py-3 rounded-lg transition-all disabled:opacity-60 shadow-md"
             >
               {loading ? '⏳ Please wait...' : 'Create New Account'}
             </button>
@@ -247,6 +288,7 @@ export default function LoginScreen({ onLogin }) {
             {status}
           </p>
         )}
+        </div>
       </div>
 
       {showAdmin && <AdminModal onClose={() => setShowAdmin(false)} onLogin={onLogin} />}

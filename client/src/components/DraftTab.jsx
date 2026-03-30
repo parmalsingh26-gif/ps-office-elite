@@ -2,13 +2,24 @@ import { useState, useEffect, useRef } from 'react';
 
 const DOC_TYPES = ['Letter', 'Memo', 'Note', 'Proposal'];
 const ORG_TYPES = [
-  { val: 'Railway', label: 'Indian Railways' },
-  { val: 'Bank', label: 'Banking/Finance' },
-  { val: 'SSC', label: 'SSC / Govt Office' },
-  { val: 'Corporate', label: 'Corporate' },
-  { val: 'Other', label: 'General' },
-  { val: 'Manual', label: 'Manual (Custom Header)' },
   { val: 'None', label: 'None (No Header)' },
+  { val: 'Manual', label: 'Manual (Custom Header)' },
+  { val: 'Western Railway', label: 'Western Railway' },
+  { val: 'Eastern Railway', label: 'Eastern Railway' },
+  { val: 'Northern Railway', label: 'Northern Railway' },
+  { val: 'Southern Railway', label: 'Southern Railway' },
+  { val: 'Central Railway', label: 'Central Railway' },
+  { val: 'North Eastern Railway', label: 'North Eastern Railway' },
+  { val: 'North Western Railway', label: 'North Western Railway' },
+  { val: 'South Eastern Railway', label: 'South Eastern Railway' },
+  { val: 'South Western Railway', label: 'South Western Railway' },
+  { val: 'East Central Railway', label: 'East Central Railway' },
+  { val: 'North Central Railway', label: 'North Central Railway' },
+  { val: 'South Central Railway', label: 'South Central Railway' },
+  { val: 'West Central Railway', label: 'West Central Railway' },
+  { val: 'East Coast Railway', label: 'East Coast Railway' },
+  { val: 'Northeast Frontier Railway', label: 'Northeast Frontier Railway' },
+  { val: 'South East Central Railway', label: 'South East Central Railway' },
 ];
 const LANGS = ['English','Hindi','Hinglish','Sanskrit','Bengali','Gujarati','Kannada','Malayalam','Marathi','Odia','Punjabi','Tamil','Telugu','Urdu','Arabic','French','German','Spanish','Portuguese','Chinese','Japanese'];
 const TONES = [

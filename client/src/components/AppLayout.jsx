@@ -21,10 +21,10 @@ export default function AppLayout({ user, onLogout }) {
 
   // Shared preview state — DraftTab updates this, LetterPreview reads it
   const [previewData, setPreviewData] = useState({
-    content: '<p style="text-align:center; color:#94a3b8; margin-top:80px; font-style:italic;">Waiting for content…</p>',
+    content: '<p><br></p>',
     letterNo: '',
     letterDate: '',
-    senderName: 'AUTHORIZED SIGNATORY',
+    senderName: '',
     designation: '',
     receiverName: '',
     enclosures: '',
@@ -67,7 +67,7 @@ export default function AppLayout({ user, onLogout }) {
   }, []);
 
   return (
-    <div className="flex w-full h-screen overflow-hidden bg-slate-100 relative">
+    <div className="app-print-shell flex w-full h-screen overflow-hidden bg-slate-100 relative">
       {/* Hamburger toggle */}
       <button
         onClick={() => setSidebarOpen(v => !v)}
@@ -108,15 +108,15 @@ export default function AppLayout({ user, onLogout }) {
 
       {/* Preview area */}
       <div
-        className="flex-1 overflow-y-auto flex flex-col items-center bg-slate-200 transition-all duration-250"
+        className="app-print-main flex-1 overflow-y-auto flex flex-col items-center bg-slate-200 transition-all duration-250"
         style={{ marginLeft: sidebarOpen ? (window.innerWidth > 768 ? '380px' : '0') : '0' }}
       >
         <UserProfile
           user={user}
           onLogoutClick={() => setShowLogout(true)}
         />
-        <div ref={previewRef} className="w-full flex justify-center py-8 px-2 relative">
-          <LetterPreview previewData={previewData} updatePreviewBranding={updatePreviewBranding} isGenerating={isGenerating} />
+        <div ref={previewRef} className="app-print-preview-wrap w-full flex justify-center py-8 px-2 relative">
+          <LetterPreview previewData={previewData} isGenerating={isGenerating} />
         </div>
       </div>
 
