@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
 const admin = require("firebase-admin");
+const sanitizeHtml = require('sanitize-html');
 const User = require('./models/User');
 const Letter = require('./models/Letter');
 const Template = require('./models/Template');
@@ -22,6 +23,47 @@ for (const key of requiredEnv) {
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.ADMIN_PASSWORD || 'psg-office-secret-change-in-production';
 const MASTER_KEY = process.env.MASTER_KEY || "PSG_BOSS_2026";
+
+function issueJwtForUser(user) {
+    const payload = { sub: String(user._id), role: user.role || 'user' };
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
+}
+
+function requireAuth(req, res, next) {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!token) return res.status(401).json({ success: false, message: "Auth token required" });
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        req.user = { id: String(decoded.sub), role: decoded.role || 'user' };
+        next();
+    } catch (e) {
+        return res.status(401).json({ success: false, message: "Invalid or expired token" });
+    }
+}
+
+function sanitizeLetterHtml(html) {
+    const input = String(html || '');
+    const cleaned = sanitizeHtml(input, {
+        allowedTags: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ol', 'ul', 'li', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'span', 'div'],
+        allowedAttributes: { '*': ['style'] },
+        allowedStyles: {
+            '*': {
+                'text-align': [/^left$/, /^right$/, /^center$/, /^justify$/],
+                'font-size': [/^\d+(?:\.\d+)?(px|pt|em|rem|%)$/],
+                'font-weight': [/^\d{3}$/, /^bold$/, /^normal$/],
+                'font-style': [/^italic$/, /^normal$/],
+                'text-decoration': [/^underline$/, /^none$/],
+                'color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
+                'background-color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
+            }
+        },
+        disallowedTagsMode: 'discard',
+        allowedSchemes: [],
+        allowProtocolRelative: false,
+    });
+    return cleaned && cleaned.trim() ? cleaned : '<p><br></p>';
+}
 
 let firebaseAdminReady = false;
 try {
@@ -153,7 +195,8 @@ app.post('/api/login', loginLimiter, async (req, res) => {
             }
         }
 
-        res.json({ success: true, user });
+        const authToken = issueJwtForUser(user);
+        res.json({ success: true, user, token: authToken });
     } catch (error) {
         console.error("Critical Login Error:", error);
         res.status(500).json({ success: false, message: "Server Database Error" });
@@ -306,9 +349,10 @@ app.post('/api/signup', (req, res) => {
 // 3. SIGNATURE BANK API
 // ========================================================
 
-app.post('/api/signature/add', (req, res) => {
+app.post('/api/signature/add', requireAuth, (req, res) => {
     if (!db) return res.status(503).json({ error: "DB not available" });
-    const { userId, name, designation } = req.body || {};
+    const userId = req.user.id;
+    const { name, designation } = req.body || {};
     if (!name || !String(name).trim()) return res.status(400).json({ error: "Name required" });
     db.run(`INSERT INTO signatures (user_id, name, designation) VALUES (?, ?, ?)`, [userId, (name || '').trim(), designation || ''], function(err) {
         if (err) return res.status(500).json({ error: "DB Error" });
@@ -316,9 +360,9 @@ app.post('/api/signature/add', (req, res) => {
     });
 });
 
-app.get('/api/signature/list', (req, res) => {
+app.get('/api/signature/list', requireAuth, (req, res) => {
     if (!db) return res.json([]);
-    const { userId } = req.query;
+    const userId = req.user.id;
     db.all(`SELECT * FROM signatures WHERE user_id = ?`, [userId], (err, rows) => {
         if (err) return res.status(500).json({ error: "DB Error" });
         res.json(rows || []);
@@ -350,14 +394,19 @@ app.post('/api/generate', generateLimiter, async (req, res) => {
         if (mongoose.connection.readyState !== 1) {
             return res.status(503).json({ result: "Database connecting. Please try again." });
         }
-        const { userId, senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language, model: reqModel, fallbackModel } = req.body || {};
-
-        if (!userId || userId === 'null' || userId === 'undefined') {
-            return res.status(401).json({ result: "Please log in to generate letters." });
-        }
-        if (userId !== 'admin' && !mongoose.Types.ObjectId.isValid(userId)) {
+        // Auth required: userId comes from token (never from body)
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ result: "Please log in to generate letters." });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ result: "Invalid or expired token" }); }
+        const userId = String(decoded.sub);
+        const role = decoded.role || 'user';
+        if (role !== 'admin' && !mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(401).json({ result: "Invalid user. Please log in again." });
         }
+
+        const { senderName, designation, receiverName, receiverAddress, subject, reference, roughPoints, folder, shopCode, userDate, docType, manualLetterNo, customDocType, language, model: reqModel, fallbackModel } = req.body || {};
 
         // 2. Date & Series Logic
         const dateObj = userDate ? new Date(userDate) : new Date();
@@ -546,7 +595,7 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
 
         // 3. ✅ CLEANING STEP (Loop ke bahar - Sahi Jagah)
         // Ye line Markdown (```html) hatati hai taaki letter saaf dikhe
-        const cleanText = aiText.replace(/```html/g, '').replace(/```/g, '');
+        const cleanText = sanitizeLetterHtml(aiText.replace(/```html/g, '').replace(/```/g, ''));
 
         // ---------------------------------------------------
         // Iske neeche aapka purana DB Save wala code shuru hoga...
@@ -585,24 +634,109 @@ Write the document in clean HTML only, in the style of: ${customType}. Language:
 // ========================================================
 // 5. HISTORY & STATUS API
 // ========================================================
-// --- 5. HISTORY API (Secure: role from DB, not from body) ---
-app.post('/api/history', async (req, res) => {
-    const { userId } = req.body;
+// --- 5. HISTORY API (Auth: token-based) ---
+app.post('/api/history', requireAuth, async (req, res) => {
+    const userId = req.user.id;
+    const role = req.user.role;
+
+    function dbGet(sql, params = []) {
+        return new Promise((resolve, reject) => {
+            if (!db) return resolve(null);
+            db.get(sql, params, (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    function dbAll(sql, params = []) {
+        return new Promise((resolve, reject) => {
+            if (!db) return resolve([]);
+            db.all(sql, params, (err, rows) => {
+                if (err) reject(err);
+                else resolve(Array.isArray(rows) ? rows : []);
+            });
+        });
+    }
 
     try {
-        if (!userId || userId === 'null' || userId === 'undefined') {
-            return res.json([]);
-        }
-        if (userId === 'admin') {
-            const letters = await Letter.find().sort({ createdAt: -1 }).lean();
+        if (role === 'admin') {
+            const letters = await Letter.find({ isDeletedForUser: { $ne: true } }).sort({ createdAt: -1 }).lean();
             return res.json(letters);
         }
+
         const user = await User.findById(userId).lean();
         if (!user) return res.json([]);
-        const letters = await Letter.find({
+
+        // 1) Mongo letters for this user
+        let letters = await Letter.find({
             userId,
             isDeletedForUser: { $ne: true }
         }).sort({ createdAt: -1 }).lean();
+
+        // 2) If no/partial history, auto-migrate legacy SQLite letters (if available)
+        // Old system stored letters by sqlite user_id (integer) in ./psg_office.db
+        try {
+            if (db) {
+                const email = (user.email || '').trim();
+                const emailUser = email.includes('@') ? email.split('@')[0] : email;
+
+                const sqliteUser =
+                    (email && await dbGet(`SELECT id, username FROM users WHERE username = ?`, [email]))
+                    || (emailUser && await dbGet(`SELECT id, username FROM users WHERE username = ?`, [emailUser]));
+
+                if (sqliteUser?.id) {
+                    const legacyRows = await dbAll(
+                        `SELECT id, user_id, folder, letter_no, date, receiver, subject, content, sender, designation, enclosures, copy_to, status
+                         FROM letters
+                         WHERE user_id = ?
+                         ORDER BY id DESC
+                         LIMIT 800`,
+                        [sqliteUser.id]
+                    );
+
+                    if (legacyRows.length) {
+                        // Upsert into Mongo (so UI actions like favorite/delete work)
+                        for (const r of legacyRows) {
+                            const legacyId = Number(r.id);
+                            if (!Number.isFinite(legacyId)) continue;
+
+                            const doc = {
+                                userId,
+                                legacySqliteId: legacyId,
+                                legacySource: 'sqlite',
+                                folder: r.folder || 'GEN',
+                                letter_no: r.letter_no || '',
+                                date: r.date || '',
+                                receiver: r.receiver || '',
+                                topic: r.subject || 'Untitled',
+                                finalContent: r.content || '',
+                                sender: r.sender || '',
+                                designation: r.designation || '',
+                                enclosures: r.enclosures || 'Nil',
+                                copy_to: r.copy_to || '',
+                                status: r.status || 'Draft',
+                            };
+
+                            await Letter.updateOne(
+                                { legacySqliteId: legacyId },
+                                { $setOnInsert: doc },
+                                { upsert: true }
+                            );
+                        }
+
+                        // Re-read Mongo letters after migration
+                        letters = await Letter.find({
+                            userId,
+                            isDeletedForUser: { $ne: true }
+                        }).sort({ createdAt: -1 }).lean();
+                    }
+                }
+            }
+        } catch (migrateErr) {
+            console.warn("Legacy history migrate skipped:", migrateErr.message);
+        }
+
         res.json(letters);
     } catch (e) {
         console.error("History Error:", e);
@@ -613,19 +747,24 @@ app.post('/api/history', async (req, res) => {
 // --- Toggle Favorite (owner or admin only) ---
 app.put('/api/letter/favorite', async (req, res) => {
     try {
-        const { letterId, userId } = req.body || {};
+        const { letterId } = req.body || {};
         if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
-        if (!userId) return res.status(401).json({ success: false, message: 'Login required' });
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ success: false, message: 'Login required' });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ success: false, message: 'Invalid or expired token' }); }
+        const userId = String(decoded.sub);
+        const role = decoded.role || 'user';
         if (!mongoose.Types.ObjectId.isValid(letterId)) return res.status(400).json({ success: false, message: 'Invalid letter id' });
 
         const letter = await Letter.findById(letterId);
         if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
 
         const uid = letter.userId && letter.userId.toString();
-        const isAdmin = userId === 'admin';
+        const isAdmin = role === 'admin';
         if (uid !== userId && !isAdmin) {
-            const u = await User.findById(userId);
-            if (!u || u.role !== 'admin') return res.status(403).json({ success: false, message: 'Not allowed' });
+            return res.status(403).json({ success: false, message: 'Not allowed' });
         }
 
         letter.isFavorite = !letter.isFavorite;
@@ -640,19 +779,24 @@ app.put('/api/letter/favorite', async (req, res) => {
 // --- Soft Delete (owner or admin only) ---
 app.put('/api/letter/delete', async (req, res) => {
     try {
-        const { letterId, userId } = req.body || {};
+        const { letterId } = req.body || {};
         if (!letterId) return res.status(400).json({ success: false, message: 'letterId required' });
-        if (!userId) return res.status(401).json({ success: false, message: 'Login required' });
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ success: false, message: 'Login required' });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ success: false, message: 'Invalid or expired token' }); }
+        const userId = String(decoded.sub);
+        const role = decoded.role || 'user';
         if (!mongoose.Types.ObjectId.isValid(letterId)) return res.status(400).json({ success: false, message: 'Invalid letter id' });
 
         const letter = await Letter.findById(letterId);
         if (!letter) return res.status(404).json({ success: false, message: 'Letter not found' });
 
         const uid = letter.userId && letter.userId.toString();
-        const isAdmin = userId === 'admin';
+        const isAdmin = role === 'admin';
         if (uid !== userId && !isAdmin) {
-            const u = await User.findById(userId);
-            if (!u || u.role !== 'admin') return res.status(403).json({ success: false, message: 'Not allowed' });
+            return res.status(403).json({ success: false, message: 'Not allowed' });
         }
 
         await Letter.findByIdAndUpdate(letterId, { isDeletedForUser: true });
@@ -685,11 +829,16 @@ async function seedDefaultTemplates() {
 app.get('/api/templates', async (req, res) => {
     try {
         await seedDefaultTemplates();
-        const userId = req.query.userId || null;
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ system: [], mine: [] });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ system: [], mine: [] }); }
+        const userId = String(decoded.sub);
         const system = await Template.find({ isDefault: true }).lean();
         let mine = [];
-        // admin / invalid userId: sirf system templates; valid ObjectId par hi user templates
-        if (userId && userId !== 'null' && userId !== 'undefined' && userId !== 'admin' && mongoose.Types.ObjectId.isValid(userId)) {
+        // valid ObjectId par hi user templates
+        if (userId && mongoose.Types.ObjectId.isValid(userId)) {
             mine = await Template.find({ userId, isDefault: { $ne: true } }).sort({ updatedAt: -1 }).lean();
         }
         res.json({ system, mine });
@@ -702,14 +851,16 @@ app.get('/api/templates', async (req, res) => {
 // POST /api/templates/add — save user template
 app.post('/api/templates/add', async (req, res) => {
     try {
-        const { userId, title, docType, subject, roughPoints } = req.body || {};
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ success: false, message: 'Login required' });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ success: false, message: 'Invalid or expired token' }); }
+        const userId = String(decoded.sub);
+        const { title, docType, subject, roughPoints } = req.body || {};
         if (!title || !String(title).trim()) return res.status(400).json({ success: false, message: 'Title required' });
-        let safeUserId = null;
-        if (userId && userId !== 'null' && userId !== 'undefined' && userId !== 'admin' && mongoose.Types.ObjectId.isValid(userId)) {
-            safeUserId = userId;
-        }
         const doc = new Template({
-            userId: safeUserId,
+            userId: mongoose.Types.ObjectId.isValid(userId) ? userId : null,
             title: String(title).trim(),
             docType: docType || 'Letter',
             subject: subject != null ? String(subject) : '',
@@ -729,12 +880,19 @@ app.delete('/api/templates/:id', async (req, res) => {
     try {
         const { id } = req.params;
         if (!id || !mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, message: 'Invalid template id' });
-        const userId = req.query.userId || (req.body && req.body.userId);
+        const authHeader = req.headers.authorization;
+        const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+        if (!token) return res.status(401).json({ success: false, message: 'Login required' });
+        let decoded;
+        try { decoded = jwt.verify(token, JWT_SECRET); } catch { return res.status(401).json({ success: false, message: 'Invalid or expired token' }); }
+        const userId = String(decoded.sub);
+        const role = decoded.role || 'user';
         const doc = await Template.findById(id);
         if (!doc) return res.status(404).json({ success: false, message: 'Template not found' });
         if (doc.isDefault) return res.status(403).json({ success: false, message: 'Cannot delete system template' });
         const docUserId = doc.userId ? doc.userId.toString() : null;
-        if (docUserId && userId !== docUserId) return res.status(403).json({ success: false, message: 'You can only delete your own templates' });
+        const isAdmin = role === 'admin';
+        if (docUserId && userId !== docUserId && !isAdmin) return res.status(403).json({ success: false, message: 'You can only delete your own templates' });
         await Template.deleteOne({ _id: id });
         res.json({ success: true });
     } catch (e) {

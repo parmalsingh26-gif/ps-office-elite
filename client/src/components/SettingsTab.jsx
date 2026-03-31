@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { authHeaders } from '../utils/auth.js';
 
 function ToggleRow({ label, hint, checked, onChange }) {
   return (
@@ -94,9 +95,8 @@ export default function SettingsTab({ userId, user }) {
   useEffect(() => { loadSignatures(); }, [userId]);
 
   async function loadSignatures() {
-    if (!userId) return;
     try {
-      const res = await fetch(`/api/signature/list?userId=${userId}`);
+      const res = await fetch(`/api/signature/list`, { headers: authHeaders({}) });
       const data = await res.json();
       setSignatures(Array.isArray(data) ? data : []);
     } catch {}
@@ -108,8 +108,8 @@ export default function SettingsTab({ userId, user }) {
     try {
       await fetch('/api/signature/add', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, name: name.trim(), designation: designation.trim() })
+        headers: authHeaders(),
+        body: JSON.stringify({ name: name.trim(), designation: designation.trim() })
       });
       setName('');
       setDesignation('');

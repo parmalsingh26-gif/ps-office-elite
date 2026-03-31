@@ -19,7 +19,7 @@ export default function AdminModal({ onClose, onLogin }) {
       });
       const data = await res.json();
       if (data.success) {
-        const user = { ...data.user, adminToken: data.adminToken };
+        const user = { ...data.user, adminToken: data.adminToken, authToken: data.adminToken };
         localStorage.setItem('user', JSON.stringify(user));
         onLogin(user);
         onClose();

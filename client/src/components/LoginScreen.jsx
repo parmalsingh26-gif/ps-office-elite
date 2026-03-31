@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, googleProvider } from '../firebase.js';
 import {
-  signInWithRedirect, getRedirectResult,
+  signInWithRedirect, getRedirectResult, signInWithPopup, onAuthStateChanged,
   signInWithEmailAndPassword, createUserWithEmailAndPassword
 } from 'firebase/auth';
 import AdminModal from './AdminModal.jsx';
@@ -10,6 +10,7 @@ const REDIRECT_FLAG = 'google_redirect_pending';
 
 // React Strict Mode effect do baar chalta hai — pehli baar result consume ho jata hai, doosri baar null aata hai; isliye ye ref
 let redirectSuccessHandled = false;
+let authStateHandled = false;
 
 export default function LoginScreen({ onLogin }) {
   const [tab, setTab] = useState('login'); // 'login' | 'signup'
@@ -25,6 +26,14 @@ export default function LoginScreen({ onLogin }) {
 
   // Google redirect se wapas aane par result handle karo
   useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      // Redirect/popup ke baad agar user set ho gaya, to server verify kar do
+      if (u && !authStateHandled) {
+        authStateHandled = true;
+        verifyWithServer(u);
+      }
+    });
+
     getRedirectResult(auth).then(async (result) => {
       const hadRedirect = sessionStorage.getItem(REDIRECT_FLAG) === '1';
       sessionStorage.removeItem(REDIRECT_FLAG);
@@ -32,16 +41,18 @@ export default function LoginScreen({ onLogin }) {
       const user = result?.user || auth.currentUser;
       if (user) {
         redirectSuccessHandled = true;
+        authStateHandled = true;
         await verifyWithServer(user);
         return;
       }
 
       if (hadRedirect) {
-        // React Strict Mode effect do baar chalta hai — doosri baar result null aata hai; 800ms wait karke hi error dikhao
+        // StrictMode + redirect async: thoda wait karke authStateChanged ko chance do
         setTimeout(() => {
           if (redirectSuccessHandled) return;
           if (auth.currentUser) {
             redirectSuccessHandled = true;
+            authStateHandled = true;
             verifyWithServer(auth.currentUser);
             return;
           }
@@ -49,11 +60,14 @@ export default function LoginScreen({ onLogin }) {
         }, 800);
       }
     }).catch((e) => {
-      if (e?.code === 'auth/unauthorized-domain')
-        setStatus('❌ Domain authorized nahi hai. Firebase Console > Authorized Domains mein localhost add karein.');
+      if (e?.code === 'auth/unauthorized-domain') {
+        const host = (() => { try { return window.location.host; } catch { return 'this domain'; } })();
+        setStatus(`❌ Firebase Authorized Domains me "${host}" add nahi hai.\nFirebase Console → Authentication → Settings → Authorized domains me "${host}" (aur production domain) add karo. (localhost already ho to LAN IP bhi add karna padega).`);
+      }
       else if (e?.code && e.code !== 'auth/popup-closed-by-user')
         setStatus('❌ ' + (e.message || 'Google login failed'));
     });
+    return () => unsub();
   }, []);
 
   async function verifyWithServer(firebaseUser) {
@@ -70,7 +84,7 @@ export default function LoginScreen({ onLogin }) {
       if (data.success) {
         setStatus('✅ Login successful!');
         speak(`Welcome ${data.user?.name || ''}`);
-        onLogin(data.user);
+        onLogin({ ...data.user, authToken: data.token });
       } else {
         setStatus('❌ ' + (data.message || 'Server login failed'));
       }
@@ -91,6 +105,7 @@ export default function LoginScreen({ onLogin }) {
   function handleGoogleLogin() {
     if (loading) return;
     redirectSuccessHandled = false;
+    authStateHandled = false;
     setLoading(true);
     setStatus('⏳ Google par redirect ho raha hai...');
     try {
@@ -99,6 +114,30 @@ export default function LoginScreen({ onLogin }) {
     } catch (e) {
       setLoading(false);
       setStatus('❌ ' + (e?.message || 'Google login start nahi ho paya. Dobara try karein.'));
+    }
+  }
+
+  async function handleGooglePopupLogin() {
+    if (loading) return;
+    redirectSuccessHandled = false;
+    authStateHandled = false;
+    setLoading(true);
+    setStatus('⏳ Google popup open ho raha hai...');
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (result?.user) await verifyWithServer(result.user);
+      else setStatus('⚠️ Popup login complete nahi hua.');
+    } catch (e) {
+      if (e?.code === 'auth/unauthorized-domain') {
+        const host = (() => { try { return window.location.host; } catch { return 'this domain'; } })();
+        setStatus(`❌ Firebase Authorized Domains me "${host}" add nahi hai.\nFirebase Console → Authentication → Settings → Authorized domains me "${host}" add karo.`);
+      } else if (e?.code === 'auth/popup-blocked') {
+        setStatus('❌ Popup blocked. Browser me popups allow karke try karein, ya Redirect login use karein.');
+      } else if (e?.code && e.code !== 'auth/popup-closed-by-user') {
+        setStatus('❌ ' + (e.message || 'Google popup login failed'));
+      }
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -115,7 +154,7 @@ export default function LoginScreen({ onLogin }) {
         body: JSON.stringify({ email, type: 'email_auth' })
       });
       const data = await res.json();
-      if (data.success) { speak(`Welcome ${data.user?.name || ''}`); onLogin(data.user); }
+      if (data.success) { speak(`Welcome ${data.user?.name || ''}`); onLogin({ ...data.user, authToken: data.token }); }
       else setStatus('❌ ' + (data.message || 'Login failed'));
     } catch (err) {
       setStatus('❌ Wrong Email/Password');
@@ -137,7 +176,7 @@ export default function LoginScreen({ onLogin }) {
         body: JSON.stringify({ name: regName, email: regEmail, mobile: regMobile, type: 'signup' })
       });
       const data = await res.json();
-      if (data.success) { speak(`Welcome ${regName}`); onLogin(data.user); }
+      if (data.success) { speak(`Welcome ${regName}`); onLogin({ ...data.user, authToken: data.token }); }
       else setStatus('❌ ' + (data.message || 'Signup failed'));
     } catch (err) {
       setStatus('❌ ' + err.message);
@@ -226,12 +265,20 @@ export default function LoginScreen({ onLogin }) {
           <div>
             {/* Google Login */}
             <button
-              onClick={handleGoogleLogin}
+              onClick={handleGooglePopupLogin}
               disabled={loading}
               className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 rounded-lg mb-4 shadow transition-all disabled:opacity-60 premium-google-btn"
             >
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G" className="w-5 h-5" />
               Continue with Google
+            </button>
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={loading}
+              className="w-full text-[11px] font-bold text-slate-500 hover:text-slate-700 mb-4 underline underline-offset-4 disabled:opacity-60"
+            >
+              Redirect me try karein (agar popup blocked ho)
             </button>
 
             <div className="relative flex items-center my-4">

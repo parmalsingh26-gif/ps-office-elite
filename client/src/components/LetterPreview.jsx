@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import DOMPurify from 'dompurify';
 
 const ORG_HEADERS = {
   'Western Railway': 'WESTERN RAILWAY',
@@ -159,7 +160,7 @@ function findBestHorizontalCut(canvas, winStart, winEnd, left, right, idealY) {
   return Math.min(canvas.height, Math.max(winStart + 1, bestAbs));
 }
 
-export default function LetterPreview({ previewData, isGenerating }) {
+export default function LetterPreview({ previewData, isGenerating, onResetLetterPreview }) {
   const letterBodyRef = useRef(null);
   const senderRef = useRef(null);
   const designRef = useRef(null);
@@ -238,7 +239,11 @@ export default function LetterPreview({ previewData, isGenerating }) {
     lastSyncedContentRef.current = previewData.content;
     if (letterBodyRef.current) {
       const html = previewData.content || '<p><br></p>';
-      letterBodyRef.current.innerHTML = html;
+      const safe = DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ol', 'ul', 'li', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'span', 'div'],
+        ALLOWED_ATTR: ['style'],
+      });
+      letterBodyRef.current.innerHTML = safe || '<p><br></p>';
     }
   }, [previewData.content]);
 
@@ -370,7 +375,11 @@ export default function LetterPreview({ previewData, isGenerating }) {
     if (!editorSettings.wordIncludeWatermark) {
       clone.querySelectorAll('.wm-image-layer, .wm-text-layer').forEach((n) => n.remove());
     }
-    return clone.innerHTML;
+    // Sanitize export HTML too (defense-in-depth)
+    return DOMPurify.sanitize(clone.innerHTML, {
+      ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ol', 'ul', 'li', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'span', 'div', 'img'],
+      ALLOWED_ATTR: ['style', 'src', 'alt'],
+    });
   }
 
   function drawPdfWatermark(pdf, GStateCtor) {
@@ -559,12 +568,32 @@ export default function LetterPreview({ previewData, isGenerating }) {
 
   const zoom = Math.min(130, Math.max(70, editorSettings.previewZoom)) / 100;
 
+  function handleClearPageClick() {
+    if (!onResetLetterPreview) return;
+    if (!window.confirm('Page khali karein? Letter body, No./Date, signature aur enclosures copy lines hata di jayengi.')) return;
+    onResetLetterPreview();
+    requestAnimationFrame(() => focusLetterBodyEnd(letterBodyRef.current));
+  }
+
   return (
     <div className="flex flex-col items-center w-full">
       {editorSettings.dblClickHint && (
         <p className="no-print text-[11px] text-slate-500 mb-1 max-w-[210mm] w-full text-center">
           Paper par double-click karein — cursor letter body mein, jahan chahein type / format karein.
         </p>
+      )}
+      {onResetLetterPreview && (
+        <div className="no-print w-full max-w-[210mm] flex justify-end mb-2">
+          <button
+            type="button"
+            onClick={handleClearPageClick}
+            className="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition-colors shadow-sm flex items-center gap-1.5"
+            title="Preview page khali — dubara type karein"
+          >
+            <i className="fas fa-eraser text-slate-500" />
+            Page clear
+          </button>
+        </div>
       )}
       <div
         className={`editor-toolbar w-full max-w-[210mm] mb-3 rounded-lg no-print ${editorSettings.compactToolbar ? 'editor-toolbar-compact' : ''}`}

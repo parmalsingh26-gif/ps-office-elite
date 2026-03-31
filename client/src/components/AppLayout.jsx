@@ -66,6 +66,21 @@ export default function AppLayout({ user, onLogout }) {
     setPreviewData(prev => ({ ...prev, [key]: value }));
   }, []);
 
+  /** Letter body + meta/signature/extras — logo/org header (branding) re-draft se sync rehta hai */
+  const resetLetterPreview = useCallback(() => {
+    setPreviewData(prev => ({
+      ...prev,
+      content: '<p><br></p>',
+      letterNo: '',
+      letterDate: '',
+      senderName: '',
+      designation: '',
+      receiverName: '',
+      enclosures: '',
+      copyTo: '',
+    }));
+  }, []);
+
   return (
     <div className="app-print-shell flex w-full h-screen overflow-hidden bg-slate-100 relative">
       {/* Hamburger toggle */}
@@ -101,6 +116,7 @@ export default function AppLayout({ user, onLogout }) {
           onScanComplete={handleScanComplete}
           onOpenTemplateModal={handleOpenTemplateModal}
           updatePreviewBranding={updatePreviewBranding}
+          resetLetterPreview={resetLetterPreview}
           previewRef={previewRef}
           previewData={previewData}
         />
@@ -116,7 +132,11 @@ export default function AppLayout({ user, onLogout }) {
           onLogoutClick={() => setShowLogout(true)}
         />
         <div ref={previewRef} className="app-print-preview-wrap w-full flex justify-center py-8 px-2 relative">
-          <LetterPreview previewData={previewData} isGenerating={isGenerating} />
+          <LetterPreview
+            previewData={previewData}
+            isGenerating={isGenerating}
+            onResetLetterPreview={resetLetterPreview}
+          />
         </div>
       </div>
 

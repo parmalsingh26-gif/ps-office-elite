@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { authHeaders } from '../utils/auth.js';
 
 const DOC_TYPES = ['Letter', 'Memo', 'Note', 'Proposal'];
 const ORG_TYPES = [
@@ -29,7 +30,7 @@ const TONES = [
   { val: 'Urgent', label: '🚨 Urgent' },
 ];
 
-export default function DraftTab({ userId, user, onGenerated, setIsGenerating, onScanComplete, onOpenTemplateModal, updatePreviewBranding, previewRef }) {
+export default function DraftTab({ userId, user, onGenerated, setIsGenerating, onScanComplete, onOpenTemplateModal, updatePreviewBranding, resetLetterPreview, previewRef }) {
   // Form state
   const [docType, setDocType] = useState('Letter');
   const [customDocType, setCustomDocType] = useState('');
@@ -84,9 +85,8 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
   }, [orgType, customHeader]);
 
   async function loadSignatures() {
-    if (!userId) return;
     try {
-      const res = await fetch(`/api/signature/list?userId=${userId}`);
+      const res = await fetch(`/api/signature/list`, { headers: authHeaders({}) });
       const data = await res.json();
       setSignatures(Array.isArray(data) ? data : []);
     } catch {}
@@ -94,7 +94,7 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
 
   async function loadTemplates() {
     try {
-      const res = await fetch(`/api/templates?userId=${userId || ''}`);
+      const res = await fetch(`/api/templates`, { headers: authHeaders({}) });
       const data = await res.json();
       setSystemTemplates(data.system || []);
       setMyTemplates(data.mine || []);
@@ -108,9 +108,8 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
   }
 
   async function deleteTemplate(id) {
-    if (!userId) return;
     try {
-      await fetch(`/api/templates/${id}?userId=${userId}`, { method: 'DELETE' });
+      await fetch(`/api/templates/${id}`, { method: 'DELETE', headers: authHeaders({}) });
       loadTemplates();
     } catch {}
   }
@@ -232,13 +231,13 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
   }
 
   async function generateLetter() {
-    if (!userId || userId === 'null') { setGenStatus('❌ Please login first'); return; }
+    // Auth header handles session; no need to send userId
     if (!roughPoints.trim()) { setGenStatus('⚠️ Rough points bharein'); return; }
     setGenerating(true);
     setGenStatus('✨ AI letter generate ho raha hai...');
     try {
       const body = {
-        userId, senderName, designation, receiverName, receiverAddress,
+        senderName, designation, receiverName, receiverAddress,
         subject, reference, roughPoints,
         userDate: letterDate || '',
         docType, manualLetterNo, customDocType, language,
@@ -248,7 +247,7 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
       };
       const res = await fetch('/api/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(body)
       });
       const data = await res.json();
@@ -281,6 +280,7 @@ export default function DraftTab({ userId, user, onGenerated, setIsGenerating, o
     setSubject(''); setReference(''); setRoughPoints(''); setEnclosures(''); setCopyTo('');
     setManualLetterNo(''); setCustomDocType(''); setCustomHeader('');
     setGenStatus('');
+    resetLetterPreview?.();
   }
 
   function swapSenderReceiver() {

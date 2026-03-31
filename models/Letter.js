@@ -6,6 +6,9 @@ const letterSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  // Legacy migration support (SQLite → Mongo)
+  legacySqliteId: { type: Number, index: true, unique: true, sparse: true },
+  legacySource: { type: String, default: '' },
   folder: { type: String, default: 'GEN', index: true },
   letter_no: { type: String, default: '', index: true },
   date: { type: String, default: '' },
@@ -15,6 +18,7 @@ const letterSchema = new mongoose.Schema({
   sender: { type: String, default: '' },
   designation: { type: String, default: '' },
   enclosures: { type: String, default: 'Nil' },
+  copy_to: { type: String, default: '' },
   status: { type: String, default: 'completed' },
   isFavorite: { type: Boolean, default: false },
   isDeletedForUser: { type: Boolean, default: false },

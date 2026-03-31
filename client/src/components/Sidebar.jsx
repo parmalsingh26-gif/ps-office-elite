@@ -5,7 +5,7 @@ import SettingsTab from './SettingsTab.jsx';
 export default function Sidebar({
   user, activeTab, setActiveTab, onLogoutClick, onAdminDashClick,
   onGenerated, setIsGenerating, onScanComplete, onOpenTemplateModal, updatePreviewBranding,
-  previewRef, previewData
+  resetLetterPreview, previewRef, previewData
 }) {
   const userId = user?._id || user?.userId;
   const isAdmin = user?.role === 'admin';
@@ -59,6 +59,7 @@ export default function Sidebar({
               onScanComplete={onScanComplete}
               onOpenTemplateModal={onOpenTemplateModal}
               updatePreviewBranding={updatePreviewBranding}
+              resetLetterPreview={resetLetterPreview}
               previewRef={previewRef}
               previewData={previewData}
             />

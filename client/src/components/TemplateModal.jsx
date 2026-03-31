@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { authHeaders } from '../utils/auth.js';
 
 export default function TemplateModal({ userId, formValues, onClose }) {
   const [title, setTitle] = useState('');
@@ -11,9 +12,8 @@ export default function TemplateModal({ userId, formValues, onClose }) {
     try {
       const res = await fetch('/api/templates/add', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          userId,
           title: title.trim(),
           docType: formValues?.docType || 'Letter',
           subject: formValues?.subject || '',

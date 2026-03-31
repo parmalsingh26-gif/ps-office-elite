@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { authHeaders } from '../utils/auth.js';
 
 export default function HistoryTab({ userId, isAdmin, onLoadIntoPreview }) {
   const [letters, setLetters] = useState([]);
@@ -15,8 +16,8 @@ export default function HistoryTab({ userId, isAdmin, onLoadIntoPreview }) {
     try {
       const res = await fetch('/api/history', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: userId || '' })
+        headers: authHeaders(),
+        body: JSON.stringify({})
       });
       const data = await res.json();
       setLetters(Array.isArray(data) ? data : []);
@@ -31,8 +32,8 @@ export default function HistoryTab({ userId, isAdmin, onLoadIntoPreview }) {
     try {
       await fetch('/api/letter/favorite', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ letterId, userId })
+        headers: authHeaders(),
+        body: JSON.stringify({ letterId })
       });
       loadHistory();
     } catch {}
@@ -43,8 +44,8 @@ export default function HistoryTab({ userId, isAdmin, onLoadIntoPreview }) {
     try {
       await fetch('/api/letter/delete', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ letterId, userId })
+        headers: authHeaders(),
+        body: JSON.stringify({ letterId })
       });
       loadHistory();
     } catch {}
