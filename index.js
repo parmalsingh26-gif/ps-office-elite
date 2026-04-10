@@ -379,7 +379,6 @@ const GEMINI_MODELS = [
     'gemini-1.5-pro',
     'gemini-1.5-flash',
     'gemini-1.5-flash-8b',
-    'gemini-1.0-pro',
 ];
 app.get('/api/models', (req, res) => {
     res.json({ models: GEMINI_MODELS });
