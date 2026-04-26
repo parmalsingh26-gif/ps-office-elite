@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import DOMPurify from 'dompurify';
+import { downloadSearchablePDF } from '../utils/downloadSearchablePDF';
 
 const ORG_HEADERS = {
   'Western Railway': 'WESTERN RAILWAY',
@@ -422,163 +423,16 @@ export default function LetterPreview({ previewData, isGenerating, onResetLetter
   async function downloadPDF() {
     setDownloading(true);
     try {
-      const { default: html2canvas } = await import('html2canvas');
-      const jspdfMod = await import('jspdf');
-      const { jsPDF, GState: GStateCtor } = jspdfMod;
-      const el = paperRef.current;
-      
-      // Bump quality and scale slightly to reduce the "captured photo" blur
-      const q = Math.max(0.92, editorSettings.pdfQuality);
-      const sc = Math.max(2.2, editorSettings.pdfScale);
-
-      // --- Fast DOM-based OCR (Text Extraction) ---
-      // Collect text nodes before canvas capture for instant, 100% accurate selectable text
-      const scaleFix = 1 / (Math.min(130, Math.max(70, editorSettings.previewZoom)) / 100);
-      const elRect = el.getBoundingClientRect();
-      const textNodesData = [];
-      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-      let n;
-      while ((n = walk.nextNode())) {
-        const text = n.textContent.trim();
-        if (text.length > 0 && n.parentElement) {
-          // Skip watermark text to avoid duplicate overlapping text
-          if (n.parentElement.closest('.wm-text-layer')) continue;
-          
-          const range = document.createRange();
-          range.selectNodeContents(n);
-          const rects = Array.from(range.getClientRects());
-          for (let i = 0; i < rects.length; i++) {
-            textNodesData.push({
-              text: i === 0 ? text : ' ',
-              top: (rects[i].top - elRect.top) * scaleFix,
-              left: (rects[i].left - elRect.left) * scaleFix,
-              width: rects[i].width * scaleFix,
-              height: rects[i].height * scaleFix,
-            });
-          }
-        }
-      }
-      // ---------------------------------------------
-
-      const canvas = await html2canvas(el, {
-        scale: sc,
-        useCORS: true,
-        backgroundColor: '#fff',
-        onclone(doc) {
-          doc.querySelectorAll('.wm-image-layer, .wm-text-layer, .virtual-page-break-guides').forEach((node) => {
-            node.style.display = 'none';
-          });
-        },
-      });
-      const manualCutYs = collectManualBreakCanvasYs(el, canvas.height);
-      let manualCutIdx = 0;
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
       const margin = PRINT_PAGE_LAYOUT[editorSettings.pageMargin] || PRINT_PAGE_LAYOUT.Standard;
-      const usableH = pageH - margin.top - margin.bottom;
-      /** Full capture scaled to page width (mm) */
-      const imgHTotal = (canvas.height * pageW) / canvas.width;
-      /** Target px height per PDF page (before line-aware snap) */
-      const slicePxIdeal = Math.max(1, Math.round((usableH / imgHTotal) * canvas.height));
-      const searchRadius = Math.max(28, Math.min(120, Math.round(slicePxIdeal * 0.07)));
-      const scanLeft = Math.floor(canvas.width * 0.07);
-      const scanRight = Math.ceil(canvas.width * 0.93);
-
-      const sliceCanvas = document.createElement('canvas');
-      const sctx = sliceCanvas.getContext('2d');
-      let offsetY = 0;
-      let first = true;
-
-      while (offsetY < canvas.height - 1) {
-        if (!first) pdf.addPage();
-        first = false;
-        while (manualCutIdx < manualCutYs.length && manualCutYs[manualCutIdx] <= offsetY + 8) {
-          manualCutIdx++;
-        }
-        const remaining = canvas.height - offsetY;
-        if (remaining <= 2) break;
-
-        let sliceEnd;
-        if (remaining <= slicePxIdeal) {
-          sliceEnd = canvas.height;
-        } else {
-          const idealEnd = offsetY + slicePxIdeal;
-          const nextManual = manualCutYs[manualCutIdx];
-          const useManual =
-            nextManual != null
-            && nextManual > offsetY + 24
-            && nextManual <= offsetY + Math.floor(slicePxIdeal * 1.45);
-
-          if (useManual) {
-            const w0 = Math.max(offsetY + 12, nextManual - 22);
-            const w1 = Math.min(canvas.height - 1, nextManual + 22);
-            sliceEnd = findBestHorizontalCut(canvas, w0, w1, scanLeft, scanRight, nextManual);
-            while (manualCutIdx < manualCutYs.length && manualCutYs[manualCutIdx] <= sliceEnd + 8) {
-              manualCutIdx++;
-            }
-          } else {
-            const winStart = Math.max(offsetY + 24, idealEnd - searchRadius);
-            const winEnd = Math.min(canvas.height - 1, idealEnd + searchRadius);
-            sliceEnd = findBestHorizontalCut(canvas, winStart, winEnd, scanLeft, scanRight, idealEnd);
-            if (sliceEnd <= offsetY + 20 || sliceEnd > canvas.height) {
-              sliceEnd = Math.min(canvas.height, idealEnd);
-            }
-          }
-        }
-
-        const thisH = sliceEnd - offsetY;
-        if (thisH <= 0) break;
-        const destHmm = (thisH / canvas.height) * imgHTotal;
-
-        sliceCanvas.width = canvas.width;
-        sliceCanvas.height = thisH;
-        sctx.fillStyle = '#ffffff';
-        sctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-        sctx.drawImage(canvas, 0, offsetY, canvas.width, thisH, 0, 0, canvas.width, thisH);
-
-        const sliceData = sliceCanvas.toDataURL('image/jpeg', q);
-        pdf.addImage(sliceData, 'JPEG', 0, margin.top, pageW, destHmm);
-        drawPdfWatermark(pdf, GStateCtor);
-
-        // --- Apply OCR Text to this PDF Page ---
-        const pageStartPx = offsetY;
-        const pageEndPx = sliceEnd;
-        const pxToMm = destHmm / thisH; 
-        const domToCanvas = canvas.width / el.offsetWidth;
-        
-        pdf.saveGraphicsState();
-        if (GStateCtor) pdf.setGState(new GStateCtor({ opacity: 0 }));
-        pdf.setTextColor(0, 0, 0); 
-        
-        textNodesData.forEach(tNode => {
-           const tTopCanvas = tNode.top * domToCanvas;
-           const tBottomCanvas = (tNode.top + tNode.height) * domToCanvas;
-           
-           if (tBottomCanvas > pageStartPx && tTopCanvas < pageEndPx) {
-              const tLeftCanvas = tNode.left * domToCanvas;
-              
-              const xMm = (tLeftCanvas / canvas.width) * pageW;
-              const yMmCanvas = tTopCanvas - pageStartPx;
-              const yMm = yMmCanvas * pxToMm + margin.top;
-              const heightMm = (tNode.height * domToCanvas) * pxToMm;
-              
-              const fontSizePt = heightMm * 2.83465 * 0.75; 
-              
-              if (fontSizePt > 1 && tNode.text.trim().length > 0) {
-                 pdf.setFontSize(fontSizePt);
-                 pdf.text(tNode.text, xMm, yMm + heightMm * 0.8);
-              }
-           }
-        });
-        pdf.restoreGraphicsState();
-        // ---------------------------------------
-
-        if (sliceEnd >= canvas.height) break;
-        offsetY = sliceEnd;
-      }
-
-      pdf.save('letter.pdf');
+      await downloadSearchablePDF({
+        paperEl: paperRef.current,
+        quality: Math.max(0.92, editorSettings.pdfQuality),
+        scale: Math.max(2.2, editorSettings.pdfScale),
+        pageMargin: margin,
+        collectManualCutYs: collectManualBreakCanvasYs,
+        findBestCut: findBestHorizontalCut,
+        drawWatermark: null,
+      });
     } catch (err) {
       alert('PDF Error: ' + err.message);
     } finally {
@@ -589,28 +443,83 @@ export default function LetterPreview({ previewData, isGenerating, onResetLetter
   function downloadWord() {
     const html = getPaperHtmlForWord();
     if (!html) return;
-    const fontFamily = editorSettings.fontFamily || "'Times New Roman', serif";
-    const pageMargins = printMarginCssString(editorSettings.pageMargin);
-    const wordStyles = `
-      body { margin: 0; padding: ${pageMargins}; font-family: ${fontFamily}; font-size: 12pt; line-height: 1.6; color: #1a1a1a; width: 100%; box-sizing: border-box; }
-      body * { box-sizing: border-box; }
-      .letter-first-page-only { page-break-inside: avoid; }
-      .wm-image-layer, .wm-text-layer { z-index: 0; }
-      .letter-body, .meta-row, .signature-section { width: 100% !important; max-width: none !important; position: relative; z-index: 1; }
-      .letter-body p { margin-bottom: 6px; text-align: ${editorSettings.bodyTextAlign}; }
-      .signature-section { margin-top: 30px; text-align: right; page-break-inside: avoid; }
-      .psg-manual-page-break { break-after: page; page-break-after: always; height: 0; margin: 0; overflow: hidden; border: 0; }
-    `;
-    const blob = new Blob([
-      `<!DOCTYPE html><html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
-<head><meta charset='utf-8'><style>${wordStyles}</style></head>
-<body>${html}</body></html>`
-    ], { type: 'application/msword' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'letter.doc';
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const plainText = html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>/gi, '\n\n')
+      .replace(/<li>/gi, '• ')
+      .replace(/<\/li>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    const downloadRtfFallback = (text) => {
+      const escapeRtf = (s) => String(s || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\{/g, '\\{')
+        .replace(/\}/g, '\\}')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n/g, '\\par\n')
+        .replace(/[\u0080-\uFFFF]/g, (ch) => `\\u${ch.charCodeAt(0)}?`);
+
+      const rtf = `{\\rtf1\\ansi\\deff0
+{\\fonttbl{\\f0 Times New Roman;}{\\f1 Arial;}{\\f2 Calibri;}}
+\\viewkind4\\uc1\\pard\\f0\\fs24
+${escapeRtf(text)}
+}`;
+      const blob = new Blob([rtf], { type: 'application/rtf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'letter.rtf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+    };
+
+    // Primary export: real DOCX (best compatibility for Word desktop/mobile + Drive preview).
+    (async () => {
+      try {
+        const { Document, Packer, Paragraph, TextRun } = await import('docx');
+        const lines = plainText.split('\n');
+        const children = [];
+        lines.forEach((line) => {
+          if (!line.trim()) {
+            children.push(new Paragraph({ children: [new TextRun('')] }));
+          } else {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: line })],
+              spacing: { after: 140 },
+            }));
+          }
+        });
+
+        const doc = new Document({
+          sections: [{
+            properties: {},
+            children,
+          }],
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'letter.docx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 15000);
+      } catch (err) {
+        console.warn('DOCX export failed, falling back to RTF:', err?.message || err);
+        downloadRtfFallback(plainText);
+      }
+    })();
   }
 
   const orgHeader = getOrgHeader();
