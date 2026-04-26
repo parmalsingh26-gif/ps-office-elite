@@ -75,10 +75,19 @@ export default function LoginScreen({ onLogin }) {
     setStatus('🔄 Verifying with server...');
     try {
       const token = await firebaseUser.getIdToken(true);
+      const payload = { 
+        token, 
+        type: 'google',
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        name: firebaseUser.displayName,
+        photo: firebaseUser.photoURL
+      };
+
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, type: 'google' })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.success) {
@@ -133,7 +142,9 @@ export default function LoginScreen({ onLogin }) {
         setStatus(`❌ Firebase Authorized Domains me "${host}" add nahi hai.\nFirebase Console → Authentication → Settings → Authorized domains me "${host}" add karo.`);
       } else if (e?.code === 'auth/popup-blocked') {
         setStatus('❌ Popup blocked. Browser me popups allow karke try karein, ya Redirect login use karein.');
-      } else if (e?.code && e.code !== 'auth/popup-closed-by-user') {
+      } else if (e?.code === 'auth/popup-closed-by-user') {
+        setStatus('⚠️ Popup aapne close kar diya hai. Dobara try karein.');
+      } else if (e?.code) {
         setStatus('❌ ' + (e.message || 'Google popup login failed'));
       }
     } finally {

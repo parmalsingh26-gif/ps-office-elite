@@ -426,8 +426,40 @@ export default function LetterPreview({ previewData, isGenerating, onResetLetter
       const jspdfMod = await import('jspdf');
       const { jsPDF, GState: GStateCtor } = jspdfMod;
       const el = paperRef.current;
-      const q = Math.min(0.95, Math.max(0.45, editorSettings.pdfQuality));
-      const sc = Math.min(2.25, Math.max(1, editorSettings.pdfScale));
+      
+      // Bump quality and scale slightly to reduce the "captured photo" blur
+      const q = Math.max(0.92, editorSettings.pdfQuality);
+      const sc = Math.max(2.2, editorSettings.pdfScale);
+
+      // --- Fast DOM-based OCR (Text Extraction) ---
+      // Collect text nodes before canvas capture for instant, 100% accurate selectable text
+      const scaleFix = 1 / (Math.min(130, Math.max(70, editorSettings.previewZoom)) / 100);
+      const elRect = el.getBoundingClientRect();
+      const textNodesData = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+      let n;
+      while ((n = walk.nextNode())) {
+        const text = n.textContent.trim();
+        if (text.length > 0 && n.parentElement) {
+          // Skip watermark text to avoid duplicate overlapping text
+          if (n.parentElement.closest('.wm-text-layer')) continue;
+          
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const rects = Array.from(range.getClientRects());
+          for (let i = 0; i < rects.length; i++) {
+            textNodesData.push({
+              text: i === 0 ? text : ' ',
+              top: (rects[i].top - elRect.top) * scaleFix,
+              left: (rects[i].left - elRect.left) * scaleFix,
+              width: rects[i].width * scaleFix,
+              height: rects[i].height * scaleFix,
+            });
+          }
+        }
+      }
+      // ---------------------------------------------
+
       const canvas = await html2canvas(el, {
         scale: sc,
         useCORS: true,
@@ -508,6 +540,40 @@ export default function LetterPreview({ previewData, isGenerating, onResetLetter
         const sliceData = sliceCanvas.toDataURL('image/jpeg', q);
         pdf.addImage(sliceData, 'JPEG', 0, margin.top, pageW, destHmm);
         drawPdfWatermark(pdf, GStateCtor);
+
+        // --- Apply OCR Text to this PDF Page ---
+        const pageStartPx = offsetY;
+        const pageEndPx = sliceEnd;
+        const pxToMm = destHmm / thisH; 
+        const domToCanvas = canvas.width / el.offsetWidth;
+        
+        pdf.saveGraphicsState();
+        if (GStateCtor) pdf.setGState(new GStateCtor({ opacity: 0 }));
+        pdf.setTextColor(0, 0, 0); 
+        
+        textNodesData.forEach(tNode => {
+           const tTopCanvas = tNode.top * domToCanvas;
+           const tBottomCanvas = (tNode.top + tNode.height) * domToCanvas;
+           
+           if (tBottomCanvas > pageStartPx && tTopCanvas < pageEndPx) {
+              const tLeftCanvas = tNode.left * domToCanvas;
+              
+              const xMm = (tLeftCanvas / canvas.width) * pageW;
+              const yMmCanvas = tTopCanvas - pageStartPx;
+              const yMm = yMmCanvas * pxToMm + margin.top;
+              const heightMm = (tNode.height * domToCanvas) * pxToMm;
+              
+              const fontSizePt = heightMm * 2.83465 * 0.75; 
+              
+              if (fontSizePt > 1 && tNode.text.trim().length > 0) {
+                 pdf.setFontSize(fontSizePt);
+                 pdf.text(tNode.text, xMm, yMm + heightMm * 0.8);
+              }
+           }
+        });
+        pdf.restoreGraphicsState();
+        // ---------------------------------------
+
         if (sliceEnd >= canvas.height) break;
         offsetY = sliceEnd;
       }
